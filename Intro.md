@@ -219,3 +219,133 @@ const pipeline = chain([
   // ... more stages
 ]);
 ```
+
+# Folding
+
+It is the same as [reduce()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/Reduce) in JavaScript's arrays.
+
+## Folding
+
+```js
+const fold = require('stream-json/utils/fold');
+
+const pipeline = chain([
+  fold((acc, x) => acc + x, 0)
+  // ... more stages
+]);
+
+// input: 1, 2, 3
+// output: 6
+```
+
+## Scanning
+
+`scan()` is like `fold()` but outputs all intermediate values of its accumulator.
+
+```js
+const scan = require('stream-json/utils/scan');
+
+const pipeline = chain([
+  scan((acc, x) => acc + x, 0)
+  // ... more stages
+]);
+
+// input: 1, 2, 3
+// output: 1, 3, 6
+```
+
+## Dedicated reducer
+
+`Reduce` is a [Writable]() stream, which is used at the end of a pipeline to accumulate items. Its accumulator is available as a property. It can be used like `fold()` and `scan()`.
+
+```js
+const {reduce} = require('stream-json/utils/Reduce');
+
+const toArray = reduce((acc, x) => {
+  acc.push(x);
+  return acc;
+}, []);
+
+const pipeline = chain([
+  // ... more stages
+  toArray
+]);
+
+// input: 1, 2, 3
+// toArray.accumulator is [1, 2, 3]
+```
+
+# Combined functions on steroids!
+
+Unlike array-combined functions `comp()` can combine asynchronous and regular functions and generators. It allows functions to return multiple values wrapped in `many()`. Of course, `none` and `final()` works too.
+
+## Using generators
+
+```js
+const {comp} = require('stream-chain/utils/comp');
+
+const pipeline = chain([
+  comp(
+    function*(x) {
+      yield x;
+      yield 10 * x;
+    },
+    x => 2 * x
+  )
+  // ... more stages
+]);
+
+// input: 1, 2, 3
+// output: 2, 20, 4, 40, 6, 60 
+```
+
+## Using many()
+
+```js
+const {chain, many} = require('stream-chain');
+const {comp} = require('stream-chain/utils/comp');
+
+const pipeline = chain([
+  comp(
+    x => many([x, 10 * x]),
+    x => 2 * x
+  )
+  // ... more stages
+]);
+
+// input: 1, 2, 3
+// output: 2, 20, 4, 40, 6, 60 
+```
+
+## Using asynchronous functions
+
+```js
+const pipeline = chain([
+  comp(
+    async x => await getItemNumberFromDB(x),
+    x => 2 * x
+  )
+  // ... more stages
+]);
+```
+
+## Combine functions as a function
+
+Make a separate function has its benefits &mdash; you can use it with streams or without streams. `comp.asFun()` returns an asynchronous function.
+
+```js
+const doubler = comp.asFun(
+  async x => await getItemNumberFromDB(x),
+  x => 2 * x
+);
+
+const pipeline = chain([
+  doubler
+  // ... more stages
+]);
+
+doubler(42)
+  .then(value => console.log(value))
+  .catch(error => console.error(error));
+
+```
