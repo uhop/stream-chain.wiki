@@ -4,6 +4,12 @@ It is purpose is to simplify creating powerful object-processing pipelines. It e
 
 `stream-chain` is a lightweight, no-dependencies micro-package. It is distributed under New BSD license.
 
+# Why?
+
+Making processing pipelines appears to be easy: just chain functions one after another, and we are done. Real life pipelines filter objects out and/or produce more objects out of a few ones. On top of that, we have to deal with asynchronous operations, while processing or producing data: networking, databases, files, user responses, and so on. An unequal number of values per stage and unequal throughput of stages introduced problems like [backpressure](https://nodejs.org/en/docs/guides/backpressuring-in-streams/), which requires algorithms implemented by [streams](https://nodejs.org/api/stream.html).
+
+While many API improvements were made to make streams easy to use, in reality, a lot of boilerplate is required when creating a pipeline. `stream-chain` eliminates many of them helping to keep your programs uncluttered and beautiful.
+
 # Documentation
 
 * Intro &mdash; see what it can do!
