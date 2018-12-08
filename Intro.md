@@ -1,4 +1,4 @@
-Just examples. Think you would do them without `stream-chain`.
+Just examples. Think about how you would do them without `stream-chain`.
 
 # Simple pipeline
 
