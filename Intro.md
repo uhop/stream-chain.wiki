@@ -136,6 +136,29 @@ const pipeline = chain([
 // output: 1, 8, 9, 32
 ```
 
+# Create `Transform` out of functions
+
+Sometimes all we need is to wrap a function into a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams). It works with combined functions as well.
+
+## Wrap a function
+
+```js
+const {convertToTransform} = require('stream-chain');
+
+const stream = convertToTransform(x => x + 1);
+```
+
+## Wrap and combine functions
+
+```js
+const {convertToTransform} = require('stream-chain');
+
+const stream = convertToTransform([
+  x => x * x,
+  x => 2 * x
+]);
+```
+
 # Slicing streams
 
 ## Take
