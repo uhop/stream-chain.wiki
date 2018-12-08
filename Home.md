@@ -12,7 +12,7 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 # Documentation
 
-* Intro &mdash; see what it can do!
+* [Intro](./Intro) &mdash; see what it can do!
 * Chain &mdash; the heart of the package.
 * Various useful helpers:
   * Slicing utilities:
