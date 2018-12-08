@@ -1,5 +1,13 @@
 Just examples. Think about how you would do them without `stream-chain`.
 
+* [Simple pipeline](#simple-pipeline)
+* [Using asynchronous generators](#using-asynchronous-generators)
+* [Combined functions](#combined-functions)
+* [Create `Transform` out of functions](#create-transform-out-of-functions)
+* [Slicing streams](#slicing-streams)
+* [Folding](#folding)
+* [Combined functions on steroids!](#combined-functions-on-steroids)
+
 # Simple pipeline
 
 ```js
@@ -279,7 +287,7 @@ const pipeline = chain([
 
 ## Dedicated reducer
 
-`Reduce` is a [Writable]() stream, which is used at the end of a pipeline to accumulate items. Its accumulator is available as a property. It can be used like `fold()` and `scan()`.
+`Reduce` is a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream, which is used at the end of a pipeline to accumulate items. Its accumulator is available as a property. It can be used like `fold()` and `scan()`.
 
 ```js
 const {reduce} = require('stream-json/utils/Reduce');
