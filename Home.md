@@ -13,7 +13,7 @@ While many API improvements were made to make streams easy to use, in reality, a
 # Documentation
 
 * [Intro by examples](./Intro) &mdash; see what it can do!
-* Chain &mdash; the heart of the package.
+* [Chain](./Chain) &mdash; the heart of the package.
 * Various useful helpers:
   * Slicing utilities:
     * [take()](./take()) &mdash; takes only a specified number of items from the stream. Can skip as well.
