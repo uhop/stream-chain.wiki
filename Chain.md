@@ -267,7 +267,7 @@ dataSource
 
 At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions it will be passed as is.
 
-The thinking is that using `many()` is better indicates the intention.
+The thinking is that using `many()` indicates the intention better.
 
 ```js
 const {chain, many} = require('stream-chain');
