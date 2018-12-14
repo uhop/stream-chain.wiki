@@ -135,11 +135,21 @@ Any other value is passed unchanged.
 
 # Properties
 
-Following public properties are available:
+The following public properties are available: `streams`, `input`, `output`.
 
-* `streams` is an array of streams created by a constructor. Its values either [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) streams that use corresponding functions from a constructor parameter, or user-provided streams. All streams are piped sequentially starting from the beginning.
-* `input` is the beginning of the pipeline. Effectively it is the first item of `streams`.
-* `output` is the end of the pipeline. Effectively it is the last item of `streams`.
+## `streams`
+
+`streams` is an array of streams created by the constructor. Its values either [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) streams that use corresponding functions from a constructor parameter, or user-provided streams. All streams are already piped sequentially starting from the beginning.
+
+## `input`
+
+`input` is the beginning of the pipeline. Effectively it is the first item of `streams`.
+
+## `output`
+
+`output` is the end of the pipeline. Effectively it is the last item of `streams`.
+
+## Examples
 
 Generally, a `Chain` instance should be used to represent a chain:
 
@@ -169,86 +179,100 @@ chain.output
 dataSource.pipe(chain.input);
 ```
 
-Please select what style you want to use, and never mix them together with the same object.
+Please select what style you want to use, and never mix them together with the same object!
 
 # Static methods
 
-Following static methods are available:
+The following static methods are available: `chain(fns[, options)`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
 
-* `chain(fns[, options)` is a helper factory function, which has the same arguments as the constructor and returns a `Chain` instance.
-  ```js
-  const {chain} = require('stream-chain');
+## `chain(fns[, options)`
+ 
+`chain(fns[, options)` is a helper factory function, which has the same arguments as the constructor and returns a `Chain` instance.
 
-  // simple
-  dataSource
-    .pipe(chain([x => x * x, x => [x - 1, x, x + 1]]));
+```js
+const {chain} = require('stream-chain');
 
-  // all inclusive
-  chain([
-    dataSource,
+// simple
+dataSource
+  .pipe(chain([x => x * x, x => [x - 1, x, x + 1]]));
+
+// all inclusive
+chain([
+  dataSource,
+  x => x * x,
+  x => [x - 1, x, x + 1],
+  zlib.createGzip(),
+  fs.createWriteStream('output.txt.gz')
+])
+```
+
+## `final(value)`
+
+*(since 2.1.0)* `final(value)` is a helper factory function, which can be used in by chained functions (see above the array of functions).
+
+It returns a special value, which terminates the chain and uses the passed value as the result of the chain.
+
+```js
+const {chain, final} = require('stream-chain');
+
+// simple
+dataSource
+  .pipe(chain([[x => x * x, x => 2 * x + 1]]));
+// faster than [x => x * x, x => 2 * x + 1]
+
+// final
+dataSource
+  .pipe(chain([[
     x => x * x,
-    x => [x - 1, x, x + 1],
-    zlib.createGzip(),
-    fs.createWriteStream('output.txt.gz')
-  ])
-  ```
-* *(since 2.1.0)* `final(value)` is a helper factory function, which can be used in by chained functions (see above the array of functions).
-  It returns a special value, which terminates the chain and uses the passed value as the result of the chain.
-  ```js
-  const {chain, final} = require('stream-chain');
+    x => final(x),
+    x => 2 * x + 1
+  ]]));
+// the same as [[x => x * x, x => x]]
+// the same as [[x => x * x]]
+// the same as [x => x * x]
 
-  // simple
-  dataSource
-    .pipe(chain([[x => x * x, x => 2 * x + 1]]));
-  // faster than [x => x * x, x => 2 * x + 1]
+// final as a terminator
+dataSource
+  .pipe(chain([[
+    x => x * x,
+    x => final(),
+    x => 2 * x + 1
+  ]]));
+// produces no values, because the final value is undefined,
+// which is interpreted as "no value shall be passed"
+// see the doc above
 
-  // final
-  dataSource
-    .pipe(chain([[
-      x => x * x,
-      x => final(x),
-      x => 2 * x + 1
-    ]]));
-  // the same as [[x => x * x, x => x]]
-  // the same as [[x => x * x]]
-  // the same as [x => x * x]
+// final() as a filter
+dataSource
+  .pipe(chain([[
+    x => x * x,
+    x => x % 2 ? final() : x,
+    x => 2 * x + 1
+  ]]));
+// only even values are passed, odd values are ignored
 
-  // final as a terminator
-  dataSource
-    .pipe(chain([[
-      x => x * x,
-      x => final(),
-      x => 2 * x + 1
-    ]]));
-  // produces no values, because the final value is undefined,
-  // which is interpreted as "no value shall be passed"
-  // see the doc above
+// if you want to be really performant...
+const none = final();
+dataSource
+  .pipe(chain([[
+    x => x * x,
+    x => x % 2 ? none : x,
+    x => 2 * x + 1
+  ]]));
+```
 
-  // final() as a filter
-  dataSource
-    .pipe(chain([[
-      x => x * x,
-      x => x % 2 ? final() : x,
-      x => 2 * x + 1
-    ]]));
-  // only even values are passed, odd values are ignored
+## `many(array)`
 
-  // if you want to be really performant...
-  const none = final();
-  dataSource
-    .pipe(chain([[
-      x => x * x,
-      x => x % 2 ? none : x,
-      x => 2 * x + 1
-    ]]));
-  ```
-* *(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
-  At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions it will be passed as is.
-  The thinking is that using `many()` is better indicates the intention. Additionally, in the future versions it will be used by array of functions (see above).
-  ```js
-  const {chain, many} = require('stream-chain');
+*(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
 
-  dataSource
-    .pipe(chain([x => many([x, x + 1, x + 2])]));
-  // currently the same as [x => [x, x + 1, x + 2]]
-  ```
+At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions it will be passed as is.
+
+The thinking is that using `many()` is better indicates the intention.
+
+```js
+const {chain, many} = require('stream-chain');
+
+dataSource
+  .pipe(chain([x => many([x, x + 1, x + 2])]));
+// currently the same as [x => [x, x + 1, x + 2]]
+```
