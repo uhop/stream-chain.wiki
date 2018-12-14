@@ -185,7 +185,7 @@ Please select what style you want to use, and never mix them together with the s
 
 # Static methods
 
-The following static methods are available: `chain(fns[, options)`, *(since 2.1.0)* `none`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
+The following static methods are available: `chain(fns[, options)`, *(since 2.2.0)* `make(fns[, options)`, *(since 2.2.0)* `none`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
 
 ## `chain(fns[, options)`
  
@@ -208,9 +208,17 @@ chain([
 ])
 ```
 
+### `chain.Constructor`
+
+*(since 2.2.0)* It is an alias to `Chain`. Useful for metaprogramming.
+
+## `make(fns[, options)`
+
+*(since 2.2.0)* `make()` is an alias of `chain(fns[, options)`. Useful for metaprogramming.
+
 ## `none`
 
-*(since 2.1.0)* `none` is a special value, which terminates the chain and returns no value.
+*(since 2.2.0)* `none` is a special value, which terminates the chain and returns no value.
 
 ```js
 const {chain, none} = require('stream-chain');
