@@ -87,6 +87,10 @@ This case covers asynchronous generator functions.
 
 `Chain.Many` is produced by `Chain.many()`. It is a wrap for an array holding multiple values (0 or more). It cannot contain any special values. All values will be pushed to a stream.
 
+#### Returned value: anything else
+
+Any other value is passed to a stream unchanged.
+
 ### Asynchronous function
 
 `Chain` will wait until an asynchronous function is finished or throws an exception.
@@ -97,7 +101,7 @@ Restrictions on returned values:
 
 ### Generator function
 
-`Chain` will iterate it until exhosted. Asynchronous generator functions are allowed.
+`Chain` will iterate it until exhausted. Asynchronous generator functions are allowed.
 
 Restrictions on returned values:
 
@@ -107,7 +111,7 @@ Restrictions on returned values:
 
 *Since 2.1.0*
 
-It is expected to be an array of regular functions (no asyncronous functions, no generators). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
+It is expected to be an array of regular functions (no asynchronous functions, no generators &mdash; if you want to combine those too use [comp()](comp())). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
 
 #### Returned value: `Chain.none`
 
@@ -125,7 +129,11 @@ x => Chain.none
 x => Chain.final(x)
 ```
 
-### Properties
+#### Returned value: anything else
+
+Any other value is passed unchanged.
+
+# Properties
 
 Following public properties are available:
 
@@ -163,7 +171,7 @@ dataSource.pipe(chain.input);
 
 Please select what style you want to use, and never mix them together with the same object.
 
-### Static methods
+# Static methods
 
 Following static methods are available:
 
