@@ -141,6 +141,8 @@ The following public properties are available: `streams`, `input`, `output`.
 
 `streams` is an array of streams created by the constructor. Its values either [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) streams that use corresponding functions from a constructor parameter, or user-provided streams. All streams are already piped sequentially starting from the beginning.
 
+This array is provided mainly to attach event handlers to individual components.
+
 ## `input`
 
 `input` is the beginning of the pipeline. Effectively it is the first item of `streams`.
@@ -183,7 +185,7 @@ Please select what style you want to use, and never mix them together with the s
 
 # Static methods
 
-The following static methods are available: `chain(fns[, options)`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
+The following static methods are available: `chain(fns[, options)`, *(since 2.1.0)* `none`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
 
 ## `chain(fns[, options)`
  
@@ -204,6 +206,23 @@ chain([
   zlib.createGzip(),
   fs.createWriteStream('output.txt.gz')
 ])
+```
+
+## `none`
+
+*(since 2.1.0)* `none` is a special value, which terminates the chain and returns no value.
+
+```js
+const {chain, none} = require('stream-chain');
+
+// a terminator
+dataSource
+  .pipe(chain([[
+    x => x * x,
+    x => x % 2 ? none : x,
+    x => 2 * x + 1
+  ]]));
+// skips odd values
 ```
 
 ## `final(value)`
@@ -230,35 +249,6 @@ dataSource
 // the same as [[x => x * x, x => x]]
 // the same as [[x => x * x]]
 // the same as [x => x * x]
-
-// final as a terminator
-dataSource
-  .pipe(chain([[
-    x => x * x,
-    x => final(),
-    x => 2 * x + 1
-  ]]));
-// produces no values, because the final value is undefined,
-// which is interpreted as "no value shall be passed"
-// see the doc above
-
-// final() as a filter
-dataSource
-  .pipe(chain([[
-    x => x * x,
-    x => x % 2 ? final() : x,
-    x => 2 * x + 1
-  ]]));
-// only even values are passed, odd values are ignored
-
-// if you want to be really performant...
-const none = final();
-dataSource
-  .pipe(chain([[
-    x => x * x,
-    x => x % 2 ? none : x,
-    x => 2 * x + 1
-  ]]));
 ```
 
 ## `many(array)`
