@@ -32,4 +32,6 @@ const pipeline = chain([
   takeWhile(item => item !== 3)
   // ... the rest of the pipeline
 ]);
+// input:  1, 2, 3, 4, 5
+// output: 1, 2
 ```
