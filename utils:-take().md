@@ -11,7 +11,7 @@ It takes `options` and returns a [Transform](https://nodejs.org/api/stream.html#
     * `readableObjectMode ` and `writableObjectMode` are always set to `true.
     * The following custom options are recognized:
       * *(optional)* `n` is a positive integer indicating how many items to take. Default: `1`.
-      * *(optional)* `skip` is a positive integer indicating how many items skip from the beginning before starting to take. Default: `0`.
+      * *(optional)* `skip` is a non-negative integer indicating how many items skip from the beginning before starting to take. Default: `0`.
   * Otherwise it is assumed to be a positive integer, same as `n` described above.
 
 ## Static property: `take.Constructor`
