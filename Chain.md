@@ -215,7 +215,7 @@ chain([
 ```js
 const {chain, none} = require('stream-chain');
 
-// a terminator
+// a filter
 dataSource
   .pipe(chain([[
     x => x * x,
