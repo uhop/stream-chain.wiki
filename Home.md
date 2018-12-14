@@ -16,13 +16,13 @@ While many API improvements were made to make streams easy to use, in reality, a
 * [Chain](./Chain) &mdash; the heart of the package.
 * Various useful helpers:
   * Slicing utilities:
-    * [take()](./take()) &mdash; takes only a specified number of items from the stream. Can skip as well.
-    * [takeWhile()](./takeWhile()) &mdash; takes items while a condition is true.
-    * [skip()](./skip()) &mdash; skips a specified number of items.
-    * [skipWhile()](./skip()) &mdash; skips items while a condition is true.
+    * [take()](./utils:-take()) &mdash; takes only a specified number of items from the stream. Can skip as well.
+    * [takeWhile()](./utils:-takeWhile()) &mdash; takes items while a condition is true.
+    * [skip()](./utils:-skip()) &mdash; skips a specified number of items.
+    * [skipWhile()](./utils:-skipWhile()) &mdash; skips items while a condition is true.
   * Fold AKA reduce:
-    * [fold()](./fold()) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
-    * [scan()](./scan()) &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to [fold()](./fold()).
-    * [Reduce](./Reduce) &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like [fold()](./fold()). The accumulator is available as a property on a stream's instance.
+    * [fold()](./utils:-fold()) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
+    * [scan()](./utils:-scan()) &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to [fold()](./utils:-fold()).
+    * [Reduce](./utils:-Reduce) &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like [fold()](./utils:-fold()). The accumulator is available as a property on a stream's instance.
   * Light-weight transducers:
-    * [comp()](./comp()) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
+    * [comp()](./utils:-comp()) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
