@@ -25,4 +25,4 @@ While many API improvements were made to make streams easy to use, in reality, a
     * scan &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to `fold`.
     * Reduce &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like `fold`. The accumulator is available as a property on stream's instance.
   * Light-weight transducers:
-    * comp &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
+    * [comp()](./comp()) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
