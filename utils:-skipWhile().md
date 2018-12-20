@@ -10,7 +10,7 @@ It takes `options` and returns a [Transform](https://nodejs.org/api/stream.html#
   * an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
     * `readableObjectMode ` and `writableObjectMode` are always set to `true.
     * The following custom options are recognized:
-      * *(optional)* `condition` is a function, which takes an item and returns a boolean. Default: `() => true`.
+      * *(optional)* `condition` is a function or an asynchronous function, which takes an item and returns a boolean. Default: `() => true`.
   * Otherwise it is assumed to be a function, same as `condition` described above.
 
 ## Static property: `skipWhile.Constructor`
