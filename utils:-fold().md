@@ -4,7 +4,7 @@
 
 It is returned by `require('stream-chain/utils/fold')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).
 
-Check out its sister utilities: [scan()](./utils:-scan()) and [Reduce](./utils:-Reduce).
+Check out its sister utilities: [scan()](./utils:-scan()) and [Reduce](./utils:-Reduce). API-wise it is a twin of [scan()](./utils:-scan()).
 
 # Factory function: `fold(options, initial)`
 
