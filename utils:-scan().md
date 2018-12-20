@@ -17,9 +17,9 @@ It takes one or two arguments and returns a [Transform](https://nodejs.org/api/s
       * *(optional)* `reducer` is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: `(acc, value) => value`.
       * *(optional)* `initial` is an initial value of an accumulator. Default: `0`.
       * While both custom options above are marked as "optional" in reality they are rarely left to be defaults.
-  * Otherwise it is assumed to be a function, same as `reducer` described above.
+  * Otherwise, it is assumed to be a function, same as `reducer` described above.
 
-The second argument `initial` is used only if `options` is a function. Otherwise it is ignored. When used it is the `initial` described above.
+The second argument `initial` is used only if `options` is a function. Otherwise, it is ignored. When used it is the `initial` described above.
 
 ## Static property: `scan.Constructor`
 
