@@ -1,6 +1,6 @@
 *(Since 2.2.0)* It is a utility to build pipelines from a list of functions (including asynchronous ones, generators, and asynchronous generators) bypassing the streaming framework and packaging it as an asynchronous function, which can work on Node 8 and up.
 
-If your target is Node 10 and up, you may consider [asGen()](./asGen()), which wraps everyting in an asynchrnous generator.
+If your target is Node 10 and up, you may consider [asGen()](./asGen()), which wraps everyting in an asynchronous generator.
 
 # `asFun(...fns)`
 
