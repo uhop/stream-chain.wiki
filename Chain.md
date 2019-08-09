@@ -185,7 +185,26 @@ Please select what style you want to use, and never mix them together with the s
 
 # Static methods
 
-The following static methods are available: `chain(fns[, options)`, *(since 2.2.0)* `make(fns[, options)`, *(since 2.2.0)* `none`, *(since 2.1.0)* `final(value)`, *(since 2.1.0)* `many(array)`.
+The following static methods are available:
+
+* `chain(fns[, options)`,
+* *(since 2.2.0)* `make(fns[, options)`,
+* *(since 2.2.0)* `convertToTransform(fn)`,
+* *(since 2.2.0)* `sanitize(value, stream)`
+
+All of them are documented below.
+
+Additionally, the following methods are imported from [defs](./defs) module:
+
+* *(since 2.2.0)* `none`,
+* *(since 2.1.0)* `final(value)`,
+* *(since 2.2.0)* `isFinal(value)`,
+* *(since 2.2.0)* `getFinalValue(value)`,
+* *(since 2.1.0)* `many(array)`.
+* *(since 2.2.0)* `isMany(value)`,
+* *(since 2.2.0)* `getManyValues(value)`
+
+While the module itself was added in 2.2.0, `final()` and `many()` were defined in `Chain` directly. Presently all these properties are documented in [defs](./defs).
 
 ## `chain(fns[, options)`
  
@@ -236,7 +255,7 @@ pipeline.pipe(getValueStream).pipe(mathStream).pipe(output);
 
 ## `sanitize(value, stream)`
 
-*(since 2.2.0)* It is a procedure, which puts a value into a stream using the standard API: `push()` method. It extracts final and multiple values and pushes them to a stream skipping `undefined`, `null`, and `Chain.none` values. This way `sanitize()` can push to the stream from 0 to many values.
+*(since 2.2.0)* It is a procedure, which puts a value into a stream using the standard API: [push()](https://nodejs.org/api/stream.html#stream_readable_push_chunk_encoding). It extracts final and multiple values and pushes them to a stream skipping `undefined`, `null`, and `Chain.none` values. This way `sanitize()` can push to the stream from 0 to many values.
 
 Presently it interprets arrays as a wrapper for multiple values (the deprecated functionality).
 
