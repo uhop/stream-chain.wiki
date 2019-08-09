@@ -295,7 +295,7 @@ dataSource
       let result = final(42);
       // ...
       if (isFinal(result)) {
-        const value = getFinalVaue(result);
+        const value = getFinalValue(result);
         console.log(value);
         // do something
       } else {
@@ -322,4 +322,53 @@ const {chain, many} = require('stream-chain');
 dataSource
   .pipe(chain([x => many([x, x + 1, x + 2])]));
 // currently the same as [x => [x, x + 1, x + 2]]
+```
+
+## `isMany(value)`
+
+*(since 2.2.0)* `isMany(value)` is a companion to `many()`. It checks if a value was marked as multiple values returning a standard truthy/falsy result.
+
+```js
+const {chain, many, isMany} = require('stream-chain');
+
+dataSource
+  .pipe(chain([
+    x => {
+      let result = many([x, x + 1]);
+      // ...
+      if (isMany(result)) {
+        // do something
+      } else {
+        // do something else
+      }
+      // ...
+    },
+    // the rest of pipeline
+  ]));
+```
+
+## `getManyValues(value)`
+
+*(since 2.2.0)* `getManyValues(value)` is a companion to `many()` and `isMany()`. Its argument should be a wrapped multiple value. Its return will be an unwrapped value (an array of values).
+
+```js
+const {chain, many, isMany, getManyValues} = require('stream-chain');
+
+dataSource
+  .pipe(chain([
+    x => {
+      let result = many([1, 42, 99]);
+      // ...
+      if (isMany(result)) {
+        const values = getManyValues(result);
+        console.log(values);
+        // do something
+      } else {
+        console.log(result);
+        // do something else
+      }
+      // ...
+    },
+    // the rest of pipeline
+  ]));
 ```
