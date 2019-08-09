@@ -14,7 +14,7 @@ Special values described in [Chain](./Chain) are recognized:
 * [final(value)](./Chain#finalvalue)
 * [many(array)](./Chain#manyarray)
 
-The final value will be sanitized according to rules defined in [Chain](./Chain).
+The final value will be sanitized according to rules defined in [Chain.sanitize()](./Chain#sanitizevalue-stream).
 
 # Examples
 
