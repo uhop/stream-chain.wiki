@@ -4,7 +4,7 @@
 
 The current version of `comp()` is based on [asFun()](./utils:-asFun()).
 
-The better alternative to `comp()` is [gen()](./utils:-gen()). Consider using it if you target Node 10 and up.
+The better alternative to `comp()` is [gen()](./utils:-gen()). Please consider using it if you target Node 10 and up. In general, both `gen()` and `comp()` are designed to be drop-in replacements of each other.
 
 # Factory function: `comp(...fns)`
 
