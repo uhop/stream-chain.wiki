@@ -183,9 +183,9 @@ dataSource.pipe(chain.input);
 
 Please select what style you want to use, and never mix them together with the same object!
 
-# Static methods
+# Static properties
 
-The following static methods are available:
+The following static properties are available:
 
 * `chain(fns[, options)`,
 * *(since 2.2.0)* `make(fns[, options)`,
@@ -194,7 +194,7 @@ The following static methods are available:
 
 All of them are documented below.
 
-Additionally, the following methods are imported from [defs](./defs) module:
+Additionally, the following properties are imported from [defs](./defs) module:
 
 * *(since 2.2.0)* `none`,
 * *(since 2.1.0)* `final(value)`,
