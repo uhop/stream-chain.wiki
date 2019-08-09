@@ -4,6 +4,8 @@
 
 The current version of `comp()` is based on [asFun()](./utils:-asFun()).
 
+The better alternative to `comp()` is [gen()](./utils:-gen()). Consider using it if you target Node 10 and up.
+
 # Factory function: `comp(...fns)`
 
 This function takes functions (including asynchronous functions, generators, and asynchronous generators), filters out all falsy values, and if the resulting array is not empty connects them together and wraps them in a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream. Otherwise, it returns `null`.
