@@ -32,6 +32,10 @@ for (const value of data) {
 // 1, 9, 25
 ```
 
+## Notes
+
+Internally `asFun()` uses `next(value, fns, index, push)` described below collecting all possible values into an internal array. So if a call to a generated pipeline can potentially produce a lot of value that can impact the memory usage consider using [asGen()](./utils:-asGen()), which doesn't have this limitation. Alternatively, you can devise a way to use `next(value, fns, index, push)` directly redirecting `push` to a proper function to avoid collecting data in memory.
+
 # Static properties
 
 The following static properties are available:
