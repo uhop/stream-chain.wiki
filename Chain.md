@@ -372,3 +372,21 @@ dataSource
     // the rest of pipeline
   ]));
 ```
+
+## `convertToTransform(fn)`
+
+*(since 2.2.0)* It is a helper function to wrap a function or an array of functions in a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream.
+
+The returned value is a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) or `null` for empty arrays and no-function objects.
+
+```js
+const {convertToTransform} = require('stream-chain');
+
+const getValueStream = convertToTransform(x => x.value);
+const mathStream = convertToTransform([
+  x => x * x,
+  x => 2 * x + 1
+]);
+
+pipeline.pipe(getValueStream).pipe(mathStream).pipe(output);
+```
