@@ -172,7 +172,7 @@ dataSource
   .pipe(fs.createWriteStream('output.txt.gz'));
 ```
 
-But in some cases `input` and `output` provide a better control over how a data processing pipeline should be organized:
+But in some cases `input` and `output` provide better control over how a data processing pipeline should be organized:
 
 ```js
 chain.output
@@ -259,11 +259,34 @@ dataSource
 // the same as [x => x * x]
 ```
 
+## `isFinal(value)`
+
+*(since 2.2.0)* `isFinal(value)` is a companion to `final()`. It checks if a value was marked as final returning a standard truthy/falsy result.
+
+```js
+const {chain, final, isFinal} = require('stream-chain');
+
+dataSource
+  .pipe(chain([
+    x => {
+      let result = final(x);
+      // ...
+      if (isFinal(result)) {
+        // do something
+      } else {
+        // do something else
+      }
+      // ...
+    },
+    // the rest of pipeline
+  ]));
+```
+
 ## `many(array)`
 
 *(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
 
-At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions it will be passed as is.
+At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions, it will be passed as-is.
 
 The thinking is that using `many()` indicates the intention better.
 
