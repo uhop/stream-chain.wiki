@@ -390,3 +390,11 @@ const mathStream = convertToTransform([
 
 pipeline.pipe(getValueStream).pipe(mathStream).pipe(output);
 ```
+
+## `sanitize(value, stream)`
+
+*(since 2.2.0)* It is a procedure, which puts a value into a stream using the standard API: `push()` method. It extracts final and multiple values and pushes them to a stream skipping `undefined`, `null`, and `Chain.none` values. This way `sanitize()` can push to the stream from 0 to many values.
+
+Presently it interprets arrays as a wrapper for multiple values (the deprecated functionality).
+
+Node streams assign a special meaning to `undefined` and `null`, so these values cannot possibly go the streaming infrastructure and cannot be used unwrapped. Yet they are perfectly legal inside [comp()](./comp()) pipes.
