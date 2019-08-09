@@ -282,6 +282,32 @@ dataSource
   ]));
 ```
 
+## `getFinalValue(value)`
+
+*(since 2.2.0)* `getFinalValue(value)` is a companion to `final()` and `isFinal()`. Its argument should be a wrapped final value. Its return will be an unwrapped value.
+
+```js
+const {chain, final, isFinal, getFinalValue} = require('stream-chain');
+
+dataSource
+  .pipe(chain([
+    x => {
+      let result = final(42);
+      // ...
+      if (isFinal(result)) {
+        const value = getFinalVaue(result);
+        console.log(value);
+        // do something
+      } else {
+        console.log(result);
+        // do something else
+      }
+      // ...
+    },
+    // the rest of pipeline
+  ]));
+```
+
 ## `many(array)`
 
 *(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
