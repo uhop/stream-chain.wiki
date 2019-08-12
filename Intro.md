@@ -102,6 +102,27 @@ const moreEfficient = chain([
   ]
   // ... more stages
 ]);
+
+const comp = request('stream-chain/utils/comp');
+
+const evenMoreEfficient = chain([
+  comp(
+    x => x * x,
+    x => 2 * x
+  )
+  // ... more stages
+]);
+
+// or use gen() the same way:
+const gen = request('stream-chain/utils/gen');
+
+const theCoolest = chain([
+  gen(
+    x => x * x,
+    x => 2 * x
+  )
+  // ... more stages
+]);
 ```
 
 ## Filter out values
