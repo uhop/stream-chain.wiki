@@ -18,7 +18,7 @@ Special values described in [Chain](./Chain) are recognized:
 
 The final value will be sanitized according to rules defined in [Chain.sanitize()](./Chain#sanitizevalue-stream).
 
-`many()` and `none` are superficial and supported mostly for backward compatibility. Generators can naturally return multiple values or no values at all.
+`many()` and `none` are superficial in the context of generators and supported mostly for backward compatibility. Generators can naturally return multiple values or no values at all.
 
 # Examples
 
