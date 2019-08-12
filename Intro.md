@@ -329,7 +329,7 @@ const pipeline = chain([
 
 # Combined functions on steroids!
 
-Unlike array-combined functions `comp()` can combine asynchronous and regular functions and generators. It allows functions to return multiple values wrapped in `many()`. Of course, `none` and `final()` works too.
+Unlike array-combined functions `comp()` and `gen()` can combine asynchronous and regular functions and generators. It allows functions to return multiple values wrapped in `many()`. Of course, `none` and `final()` works too.
 
 ## Using generators
 
