@@ -1,3 +1,23 @@
+# Dashboard
+
+[![Build status][travis-image]][travis-url]
+[![NPM version][npm-image]][npm-url]
+
+[![Greenkeeper badge](https://badges.greenkeeper.io/uhop/stream-chain.svg)](https://greenkeeper.io/)
+[![Dependencies][deps-image]][deps-url]
+[![devDependencies][dev-deps-image]][dev-deps-url]
+
+[npm-image]:      https://img.shields.io/npm/v/stream-chain.svg
+[npm-url]:        https://npmjs.org/package/stream-chain
+[deps-image]:     https://img.shields.io/david/uhop/stream-chain.svg
+[deps-url]:       https://david-dm.org/uhop/stream-chain
+[dev-deps-image]: https://img.shields.io/david/dev/uhop/stream-chain.svg
+[dev-deps-url]:   https://david-dm.org/uhop/stream-chain?type=dev
+[travis-image]:   https://img.shields.io/travis/uhop/stream-chain.svg
+[travis-url]:     https://travis-ci.org/uhop/stream-chain
+
+# About
+
 `stream-chain` bridges JavaScript functions with streams efficiently. It creates a chain of streams out of regular functions, asynchronous functions, generators, and existing streams, while properly handling [backpressure](https://nodejs.org/en/docs/guides/backpressuring-in-streams/). The resulting chain is represented as a [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream, which can be combined with other streams in the usual way.
 
 It is purpose is to simplify creating powerful object-processing pipelines. It eliminates a boilerplate helping to concentrate on functionality without losing the performance.
