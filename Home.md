@@ -1,20 +1,22 @@
 # Dashboard
 
-[![Build status][travis-image]][travis-url]
-[![NPM version][npm-image]][npm-url]
+[![Node.js CI][node-ci-img]][node-ci-url]
+[![NPM version][npm-img]][npm-url]
 
-[![Greenkeeper badge](https://badges.greenkeeper.io/uhop/stream-chain.svg)](https://greenkeeper.io/)
-[![Dependencies][deps-image]][deps-url]
-[![devDependencies][dev-deps-image]][dev-deps-url]
+[![Known Vulnerabilities][snyk-img]][snyk-url]
+[![Dependencies][deps-img]][deps-url]
+[![devDependencies][dev-deps-img]][dev-deps-url]
 
-[npm-image]:      https://img.shields.io/npm/v/stream-chain.svg
-[npm-url]:        https://npmjs.org/package/stream-chain
-[deps-image]:     https://img.shields.io/david/uhop/stream-chain.svg
-[deps-url]:       https://david-dm.org/uhop/stream-chain
-[dev-deps-image]: https://img.shields.io/david/dev/uhop/stream-chain.svg
-[dev-deps-url]:   https://david-dm.org/uhop/stream-chain?type=dev
-[travis-image]:   https://img.shields.io/travis/uhop/stream-chain.svg
-[travis-url]:     https://travis-ci.org/uhop/stream-chain
+[npm-img]:      https://img.shields.io/npm/v/stream-chain.svg
+[npm-url]:      https://npmjs.org/package/stream-chain
+[deps-img]:     https://img.shields.io/david/uhop/stream-chain.svg
+[deps-url]:     https://david-dm.org/uhop/stream-chain
+[dev-deps-img]: https://img.shields.io/david/dev/uhop/stream-chain.svg
+[dev-deps-url]: https://david-dm.org/uhop/stream-chain?type=dev
+[node-ci-img]:  https://github.com/uhop/stream-chain/workflows/Node.js%20CI/badge.svg?branch=master
+[node-ci-url]:  https://github.com/uhop/stream-chain/actions?query=workflow%3A%22Node.js+CI%22
+[snyk-img]:     https://snyk.io/test/github/uhop/stream-chain/badge.svg?targetFile=package.json
+[snyk-url]:     https://snyk.io/test/github/uhop/stream-chain?targetFile=package.json
 
 # About
 
