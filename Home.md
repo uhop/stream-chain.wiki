@@ -1,3 +1,5 @@
+**This is the home of the previous version: 3.x.** The home for 2.x can be found [here](./V2:-@-Home).
+
 # Dashboard
 
 [![Node.js CI][node-ci-img]][node-ci-url]
@@ -11,6 +13,8 @@
 [node-ci-url]:  https://github.com/uhop/stream-chain/actions?query=workflow%3A%22Node.js+CI%22
 [snyk-img]:     https://snyk.io/test/github/uhop/stream-chain/badge.svg?targetFile=package.json
 [snyk-url]:     https://snyk.io/test/github/uhop/stream-chain?targetFile=package.json
+
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
 
 # About
 

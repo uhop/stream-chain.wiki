@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 *(Since 2.2.0)*
 
 `Reduce` takes and combines them using a reduce function supplied by a user. Its accumulator is publicly accessible as `accumulator` property. The functionality is similar to [Array.prototype.reduce()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce).

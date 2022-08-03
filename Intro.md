@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 Just examples. Think about how you would do them without `stream-chain`.
 
 * [Simple pipeline](#simple-pipeline)

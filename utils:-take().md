@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 *(Since 2.2.0)*
 
 `take()` takes a given number of items from a stream optionally skipping some elements before that. It is returned by `require('stream-chain/utils/take')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).

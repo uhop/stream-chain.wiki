@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 *(Since 2.2.0)*
 
 `scan()` takes and combines them using a reduce function supplied by a user passing through the latest (running) value of an accumulator unlike [fold()](./utils:-fold()), which passes it through only once when a stream ends.

@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 `Chain`, which is returned by `require('stream-chain')`, is based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events.
 
 Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`main.js`).

@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 *(since 2.2.0)* `defs` is a module, which defines all special constants and convenience methods used in `Chain`.
 
 Its properties are mixed in or otherwise duplicated in other modules like [Chain](./Chain) itself, [asFun()](./utils:-asFun()), [asGen()](./utils:-asGen()).

@@ -1,3 +1,5 @@
+*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+
 *(Since 2.2.0)*
 
 `fold()` takes and combines values using a reduce function supplied by a user. When a stream is ended, `fold()` passes through a single value: the last value of an accumulator. The functionality is similar to [Array.prototype.reduce()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce).
