@@ -22,6 +22,9 @@ dataSource
     x => 2 * x + 1
   ]));
 // skips odd values
+
+// if dataSource produces: 1, 2, 3
+// then the result will be: 3, 19
 ```
 
 This is the definition of `none`:
