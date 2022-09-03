@@ -2,7 +2,9 @@
 
 Its properties are mixed in or otherwise duplicated in other modules like `chain()` itself.
 
-# `none`
+# Special return values for functions
+
+## `none`
 
 `none` is a special value, which terminates the chain and returns no value.
 
@@ -33,7 +35,7 @@ This is the definition of `none`:
 const none = Symbol.for('object-stream.none');
 ```
 
-# `stop`
+## `stop`
 
 `stop` is a special value, which terminates the chain, returns no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
 
@@ -55,6 +57,8 @@ This is the definition of `stop`:
 ```js
 const stop = Symbol.for('object-stream.stop');
 ```
+
+# Final values
 
 *To be continued from this point...*
 
