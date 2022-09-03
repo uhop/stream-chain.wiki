@@ -2,9 +2,7 @@
 
 Its properties are mixed in or otherwise duplicated in other modules like `chain()` itself.
 
-# Static properties
-
-## `none`
+# `none`
 
 `none` is a special value, which terminates the chain and returns no value.
 
@@ -32,7 +30,7 @@ This is the definition of `none`:
 const none = Symbol.for('object-stream.none');
 ```
 
-## `stop`
+# `stop`
 
 `stop` is a special value, which terminates the chain, returns no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
 
@@ -57,7 +55,7 @@ const stop = Symbol.for('object-stream.stop');
 
 *To be continued from this point...*
 
-## `final(value)`
+# `final(value)`
 
 *(since 2.1.0)* `final(value)` is a helper factory function, which can be used in by chained functions (see above the array of functions).
 
@@ -85,7 +83,7 @@ dataSource
 // the same as [x => x * x]
 ```
 
-## `isFinal(value)`
+# `isFinal(value)`
 
 *(since 2.2.0)* `isFinal(value)` is a companion to `final()`. It checks if a value was marked as final returning a standard truthy/falsy result.
 
@@ -110,7 +108,7 @@ dataSource
   ]));
 ```
 
-## `getFinalValue(value)`
+# `getFinalValue(value)`
 
 *(since 2.2.0)* `getFinalValue(value)` is a companion to `final()` and `isFinal()`. Its argument should be a wrapped final value. Its return will be an unwrapped value.
 
@@ -138,7 +136,7 @@ dataSource
   ]));
 ```
 
-## `many(array)`
+# `many(array)`
 
 *(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
 
@@ -156,7 +154,7 @@ dataSource
 // currently the same as [x => [x, x + 1, x + 2]]
 ```
 
-## `isMany(value)`
+# `isMany(value)`
 
 *(since 2.2.0)* `isMany(value)` is a companion to `many()`. It checks if a value was marked as multiple values returning a standard truthy/falsy result.
 
@@ -181,7 +179,7 @@ dataSource
   ]));
 ```
 
-## `getManyValues(value)`
+# `getManyValues(value)`
 
 *(since 2.2.0)* `getManyValues(value)` is a companion to `many()` and `isMany()`. Its argument should be a wrapped multiple value. Its return will be an unwrapped value (an array of values).
 
