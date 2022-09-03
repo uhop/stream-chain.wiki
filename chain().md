@@ -1,49 +1,54 @@
-*TBD: this is the 2.x version. It should be updated for the 3.x version.*
-
-`Chain`, which is returned by `require('stream-chain')`, is based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events.
+`chain()`, which is the default export of the `stream-chain` package, is a factory function that returns a stream based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events. It accepts an array of streams of functions and combines them together efficiently. The result can be used as a regular stream.
 
 Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`main.js`).
 
-# Constructor: `new Chain(fns[, options])`
+# `new chain(fns[, options])`
 
-The constructor accepts the following arguments:
+The function accepts the following arguments:
 
 * `fns` is an array. Its items can be one of:
-  * Function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
-  * Array of regular functions.
+  * A function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
   * [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
   * [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream.
   * The very first stream can be [Readable](https://nodejs.org/api/stream.html#stream_class_stream_readable).
   * The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
+  * An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim.
   * All falsy values are simply ignored.
   * *Notes on how different values are handled can be found below.*
 * `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
-  * If `options` is not specified, or falsy, it is assumed to be:
-    ```js
-    {writableObjectMode: true, readableObjectMode: true}
-    ```
+  * If `options` is not specified, or falsy, it is assumed to be an empty object.
+  * If it doesn't specify `writableObjectMode` it is assumed to be `true`.
+  * If it doesn't specify `readableObjectMode` it is assumed to be `true`.
   * Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
     * Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
   * Additionally the following custom properties are recognized:
-    * `skipEvents` is an optional flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
+    * `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as separate steam.
+    * `skipEvents` is an optional boolean flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
 
-An instance can be used to attach handlers for stream events.
+A resulting instance can be used to attach handlers for stream events.
 
 ```js
-const chain = new Chain([x => x * x, x => [x - 1, x, x + 1]]);
-chain.on('error', error => console.error(error));
-dataSource.pipe(chain);
+const pipeline = new chain([x => x * x, x => [x - 1, x, x + 1]]);
+pipeline.on('error', error => console.error(error));
+dataSource.pipe(pipeline);
 ```
-
-All non-stream `fns` values will be converted to streams, then all streams will be piped sequentially.
 
 ## Notes on how different `fns` values are handled
 
-### Regular functions
+### Functions
 
 Values returned by a regular function can be interpreted differently. If a function throws an exception, it will be caught and passed to a callback generating a stream error.
 
-#### Returned value: `null` or `undefined` or `Chain.none`
+### Grouped functions
+
+Functions can be grouped directly or indirectly (see `options.noGrouping` above) using [gen()](./gen()). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results.
+
+### Regular functions
+
+*To be continued from this point...*
+
+
+#### Returned value: `null` or `undefined` or `chain.none`
 
 It means "no value was produced", which effectively terminates the processing of the current value.
 
