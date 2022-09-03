@@ -1,29 +1,61 @@
-*TBD: this is the 2.x version. It should be updated for the 3.x version.*
+`defs` is a module, which defines all special constants and convenience methods used in [chain()](./chain()).
 
-*(since 2.2.0)* `defs` is a module, which defines all special constants and convenience methods used in `Chain`.
-
-Its properties are mixed in or otherwise duplicated in other modules like [Chain](./Chain) itself, [asFun()](./utils:-asFun()), [asGen()](./utils:-asGen()).
+Its properties are mixed in or otherwise duplicated in other modules like `chain()` itself.
 
 # Static properties
 
 ## `none`
 
-*(since 2.2.0)* `none` is a special value, which terminates the chain and returns no value.
+`none` is a special value, which terminates the chain and returns no value.
 
 ```js
+// import chain, {none} from 'stream-chain';
+// import {chain, none} from 'stream-chain';
 // const {chain, none} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {none} = require('stream-chain/defs');
+
+import chain from 'stream-chain';
+import {none} from 'stream-chain/defs';
 
 // a filter
 dataSource
-  .pipe(chain([[
+  .pipe(chain([
     x => x * x,
     x => x % 2 ? none : x,
     x => 2 * x + 1
-  ]]));
+  ]));
 // skips odd values
 ```
+
+This is the definition of `none`:
+
+```js
+const none = Symbol.for('object-stream.none');
+```
+
+## `stop`
+
+`stop` is a special value, which terminates the chain, returns no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
+
+```js
+// import chain, {stop} from 'stream-chain';
+
+import chain from 'stream-chain';
+import {stop} from 'stream-chain/defs';
+
+chain([
+  function* () { for (let i = 0; ; ++i) yield i; }
+  n => n > 1000 ? stop : n,
+]);
+// a stream produces numbers from 0 to 1000 inclusively
+```
+
+This is the definition of `stop`:
+
+```js
+const stop = Symbol.for('object-stream.stop');
+```
+
+*To be continued from this point...*
 
 ## `final(value)`
 
