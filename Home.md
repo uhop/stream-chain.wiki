@@ -1,4 +1,4 @@
-**This is the home of the previous version: 3.x.** The home for 2.x can be found [here](./V2:-@-Home).
+**This is the home of the upcoming version: 3.x.** The home for 2.x can be found [here](./V2:-@-Home).
 
 # Dashboard
 
