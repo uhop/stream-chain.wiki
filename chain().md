@@ -2,7 +2,7 @@
 
 Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`main.js`).
 
-# `new chain(fns[, options])`
+# `chain(fns[, options])`
 
 The function accepts the following arguments:
 
