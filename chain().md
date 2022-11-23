@@ -28,7 +28,7 @@ The function accepts the following arguments:
 A resulting instance can be used to attach handlers for stream events.
 
 ```js
-const pipeline = new chain([x => x * x, x => [x - 1, x, x + 1]]);
+const pipeline = chain([x => x * x, x => [x - 1, x, x + 1]]);
 pipeline.on('error', error => console.error(error));
 dataSource.pipe(pipeline);
 ```
