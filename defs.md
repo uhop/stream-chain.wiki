@@ -6,7 +6,7 @@ Its properties are mixed in or otherwise duplicated in other modules like `chain
 
 ## `none`
 
-`none` is a special value, which terminates the chain and returns no value.
+`none` is a special value, which terminates the chain and produces no value.
 
 ```js
 // import chain, {none} from 'stream-chain';
@@ -14,16 +14,16 @@ Its properties are mixed in or otherwise duplicated in other modules like `chain
 // const {chain, none} = require('stream-chain');
 
 import chain from 'stream-chain';
-import {none} from 'stream-chain/defs';
+import {none} from 'stream-chain/defs.js';
 
 // a filter
 dataSource
   .pipe(chain([
     x => x * x,
-    x => x % 2 ? none : x,
+    x => x % 2 == 0 ? none : x,
     x => 2 * x + 1
   ]));
-// skips odd values
+// skips even values
 
 // if dataSource produces: 1, 2, 3
 // then the result will be: 3, 19
@@ -37,13 +37,14 @@ const none = Symbol.for('object-stream.none');
 
 ## `stop`
 
-`stop` is a special value, which terminates the chain, returns no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
+`stop` is a special value, which terminates the chain, produces no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
 
 ```js
 // import chain, {stop} from 'stream-chain';
+// const {chain, stop} = require('stream-chain');
 
 import chain from 'stream-chain';
-import {stop} from 'stream-chain/defs';
+import {stop} from 'stream-chain/defs.js';
 
 chain([
   function* () { for (let i = 0; ; ++i) yield i; }
@@ -60,51 +61,56 @@ const stop = Symbol.for('object-stream.stop');
 
 # Final values
 
-*To be continued from this point...*
+Helper functions to mark values as final. A final value stops the chain and returns its value.
 
-# `final(value)`
+## `finalSymbol`
 
-*(since 2.1.0)* `final(value)` is a helper factory function, which can be used in by chained functions (see above the array of functions).
+Used internally to mark a value as a final value. The definition:
 
+```js
+const finalSymbol = Symbol.for('object-stream.final');
+```
+
+## `finalValue(value)`
+
+This is a helper factory function, which can be used in by chained functions.
 It returns a special value, which terminates the chain and uses the passed value as the result of the chain.
 
 ```js
-// const {chain, final} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {final} = require('stream-chain/defs');
+// import chain, {finalValue} from 'stream-chain';
+// const {chain, finalValue} = require('stream-chain');
 
-// simple
-dataSource
-  .pipe(chain([[x => x * x, x => 2 * x + 1]]));
-// faster than [x => x * x, x => 2 * x + 1]
+import chain from 'stream-chain';
+import {finalValue} from 'stream-chain/defs.js';
 
-// final
 dataSource
   .pipe(chain([[
     x => x * x,
-    x => final(x),
-    x => 2 * x + 1
+    x => finalValue(x),
+    x => 2 * x + 1 // will be skipped
   ]]));
-// the same as [[x => x * x, x => x]]
-// the same as [[x => x * x]]
-// the same as [x => x * x]
+
+// if dataSource produces: 1, 2, 3
+// then the result will be: 1, 4, 9
 ```
 
-# `isFinal(value)`
+## `isFinalValue(value)`
 
-*(since 2.2.0)* `isFinal(value)` is a companion to `final()`. It checks if a value was marked as final returning a standard truthy/falsy result.
+`isFinalValue(value)` is a companion to `finalValue()`. It checks if a value was marked as final returning a standard truthy/falsy result.
 
 ```js
-// const {chain, final, isFinal} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {final, isFinal} = require('stream-chain/defs');
+// import chain, {finalValue, isFinalValue} from 'stream-chain';
+// const {chain, finalValue, isFinalValue} = require('stream-chain');
+
+import chain from 'stream-chain';
+import {finalValue, isFinalValue} from 'stream-chain/defs.js';
 
 dataSource
   .pipe(chain([
     x => {
-      let result = final(x);
+      let result = finalValue(x);
       // ...
-      if (isFinal(result)) {
+      if (isFinalValue(result)) {
         // do something
       } else {
         // do something else
@@ -115,21 +121,23 @@ dataSource
   ]));
 ```
 
-# `getFinalValue(value)`
+## `getFinalValue(value)`
 
-*(since 2.2.0)* `getFinalValue(value)` is a companion to `final()` and `isFinal()`. Its argument should be a wrapped final value. Its return will be an unwrapped value.
+`getFinalValue(value)` is a companion to `finalValue()` and `isFinalValue()`. Its argument should be a wrapped final value. Its return will be an unwrapped value.
 
 ```js
-// const {chain, final, isFinal, getFinalValue} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {final, isFinal, getFinalValue} = require('stream-chain/defs');
+// import chain, {finalValue, isFinalValue, getFinalValue} from 'stream-chain';
+// const {chain, finalValue, isFinalValue, getFinalValue} = require('stream-chain');
+
+import chain from 'stream-chain';
+import {finalValue, isFinalValue, getFinalValue} from 'stream-chain/defs.js';
 
 dataSource
   .pipe(chain([
     x => {
-      let result = final(42);
+      let result = finalValue(42);
       // ...
-      if (isFinal(result)) {
+      if (isFinalValue(result)) {
         const value = getFinalValue(result);
         console.log(value);
         // do something
@@ -143,32 +151,50 @@ dataSource
   ]));
 ```
 
-# `many(array)`
+# Many values
 
-*(since 2.1.0)* `many(array)` is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
+The right way to return multiple values is to use a generator function. Sometimes it is not possible
+to do that for some reason, e.g., because of performance considerations or for simplicity.
 
-At the moment it is redundant: you can use a simple array to indicate that, but a naked array is being deprecated and in future versions, it will be passed as-is.
+That's why there are helper functions that allow you to return multiple values from regular functions.
 
-The thinking is that using `many()` indicates the intention better.
+## `manySymbol`
+
+Used internally to mark a value as multiple values. The definition:
 
 ```js
+const manySymbol = Symbol.for('object-stream.many');
+```
+
+## `many(values)`
+
+This is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
+
+
+```js
+// import chain, {many} from 'stream-chain';
 // const {chain, many} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {many} = require('stream-chain/defs');
+
+import chain from 'stream-chain';
+import {many} from 'stream-chain/defs.js';
 
 dataSource
   .pipe(chain([x => many([x, x + 1, x + 2])]));
-// currently the same as [x => [x, x + 1, x + 2]]
+
+// if dataSource produces: 1, 5
+// then the result will be: 1, 2, 3, 5, 6, 7
 ```
 
-# `isMany(value)`
+## `isMany(value)`
 
-*(since 2.2.0)* `isMany(value)` is a companion to `many()`. It checks if a value was marked as multiple values returning a standard truthy/falsy result.
+`isMany(value)` is a companion to `many()`. It checks if a value was marked as multiple values returning a standard truthy/falsy result.
 
 ```js
+// import chain, {many, isMany} from 'stream-chain';
 // const {chain, many, isMany} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {many, isMany} = require('stream-chain/defs');
+
+import chain from 'stream-chain';
+import {many, isMany} from 'stream-chain/defs.js';
 
 dataSource
   .pipe(chain([
@@ -186,14 +212,16 @@ dataSource
   ]));
 ```
 
-# `getManyValues(value)`
+## `getManyValues(value)`
 
-*(since 2.2.0)* `getManyValues(value)` is a companion to `many()` and `isMany()`. Its argument should be a wrapped multiple value. Its return will be an unwrapped value (an array of values).
+`getManyValues(value)` is a companion to `many()` and `isMany()`. Its argument should be a wrapped multiple value. Its return will be an unwrapped value (an array of values).
 
 ```js
+// import chain, {many, isMany, getManyValues} from 'stream-chain';
 // const {chain, many, isMany, getManyValues} = require('stream-chain');
-const {chain} = require('stream-chain');
-const {many, isMany, getManyValues} = require('stream-chain/defs');
+
+import chain from 'stream-chain';
+import {many, isMany, getManyValues} from 'stream-chain/defs.js';
 
 dataSource
   .pipe(chain([
@@ -212,4 +240,130 @@ dataSource
     },
     // the rest of pipeline
   ]));
+```
+
+# Flushable functions
+
+Helper functions to mark a function as being flushable. A flushable function will be called
+when the end of the stream is reached. When it happens, it will be called with a special value
+`none` (see above). This value is never used in the normal course of processing. When it happens,
+the function should produce delayed values, if any.
+
+Unmarked functions are not flushable and will not be called when the end of the stream is reached.
+
+## `flushableSymbol`
+
+Used internally to mark a function as being flushable. The definition:
+
+```js
+const flushSymbol = Symbol.for('object-stream.flush');
+```
+
+## `flushable(fn, final = null)`
+
+This function marks a function as being flushable. Its arguments are:
+
+* `fn` is the function to be marked as flushable.
+* `final` is an optional function that will be called when the end of the stream is reached with no arguments. Otherwise, `fn` will be called with a single argument `none` (see above). Defaults to `null`.
+
+It returns the augmented/modified function.
+
+```js
+// import chain, {none, flushable} from 'stream-chain';
+// const {chain, none, flushable} = require('stream-chain');
+
+import chain from 'stream-chain';
+import {none, flushable} from 'stream-chain/defs.js';
+
+let acc = 0;
+
+dataSource
+  .pipe(chain([
+    flushable(x => {
+      if (x === none) {
+        return acc; // return the accumulated value
+      }
+      acc += x;
+      return none; // produce no result
+    })
+  ]));
+// if dataSource produces: 1, 2, 3
+// then the result will be: 6
+```
+
+The same example can be reformulated like that:
+
+```js
+let acc = 0;
+
+dataSource
+  .pipe(chain([
+    flushable(
+      x => void acc += x,
+      () => acc
+    )
+  ]));
+// if dataSource produces: 1, 2, 3
+// then the result will be: 6
+```
+
+## `isFlushable(fn)`
+
+`isFlushable(fn)` is a companion to `flushable()`. It checks if a function is marked as flushable.
+It is mostly used internally.
+
+# Function lists
+
+Helper functions to mark a function as being derived from a function list.
+A function list is an array of functions. It is a feature used internally to optimize pilelines.
+It is used by [gen](./gen) and [fun](./fun) modules.
+
+## `fListSymbol`
+
+Used internally to mark a function as being derived from a function list. The definition:
+
+```js
+const fListSymbol = Symbol.for('object-stream.fList');
+```
+
+## `setFunctionList(value, fns)`
+
+This function marks a value as being derived from a function list. Its arguments are:
+
+* `value` is the value to be marked, usually a function.
+* `fns` is an array of functions.
+
+It returns the augmented/modified value.
+
+## `isFunctionList(fn)`
+
+This function checks if a value is derived from a function list. It is mostly used internally.
+
+## `getFunctionList(fn)`
+
+This function extracts the function list from a value. It is mostly used internally.
+
+# Exceptions
+
+## `Stop`
+
+Used to terminate the processing of a value by a pipeline. It can be thrown by any function in the pipeline.
+
+Usually returning the `stop` value is more convenient than throwing it.
+
+```js
+// import chain, {Stop} from 'stream-chain';
+// const {chain, Stop} = require('stream-chain');
+
+import chain from 'stream-chain';
+import {Stop} from 'stream-chain/defs.js';
+
+chain([
+  function* () { for (let i = 0; ; ++i) yield i; }
+  n => {
+    if (n > 1000) throw new Stop();
+    return n;
+  }
+]);
+// a stream produces numbers from 0 to 1000 inclusively
 ```
