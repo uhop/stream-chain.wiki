@@ -66,9 +66,15 @@ This is the definition of `stop`:
 const stop = Symbol.for('object-stream.stop');
 ```
 
+**Important:** `stop` works only within function chain segments created by [gen()](./gen) or
+[fun()](./fun). The native streams do not support this feature treating it as `none`.
+
 # Final values
 
 Helper functions to mark values as final. A final value stops the chain and returns its value.
+
+**Important:** this feature works only within function chain segments created by [gen()](./gen) or
+[fun()](./fun). The native streams do not support this feature treating its payload as a regular value.
 
 ## `finalSymbol`
 

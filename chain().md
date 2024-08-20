@@ -66,6 +66,9 @@ Nothing will be passed to the next function in the chain.
 This value means that nothing will be passed to the next function in the chain and the iterations
 will be stopped. It is usually used to terminate potentially infinite loops.
 
+**Important:** `chain.stop` works only within function chain segments created by [gen()](./gen) or
+[fun()](./fun). The native streams do not support this feature treating it as `chain.none`.
+
 #### Returned value: `Promise`
 
 Asynchronous functions can return a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) or "thenable" (an object with a property `then()`). The processing will be delayed until the promise resolves or fails.
@@ -89,6 +92,9 @@ It cannot contain any special values. All values will be pushed to a stream sequ
 
 `chain.finalValue()` is a wrapper for a single value. This value is not passed to
 the next function in the chain. Instead it will be used as a final value of the chain.
+
+**Important:** `chain.finalValue()` works only within function chain segments created by [gen()](./gen) or
+[fun()](./fun). The native streams do not support this feature treating its payload as a regular value.
 
 #### Returned value: anything else
 
