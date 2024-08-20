@@ -158,6 +158,13 @@ to do that for some reason, e.g., because of performance considerations or for s
 
 That's why there are helper functions that allow you to return multiple values from regular functions.
 
+The obvious downside is that a generator function sends each value down the chain as soon as it is produced,
+while a regular function will accumulate the values in an array before they are sent down the chain as
+multiple values.
+
+The other reason for this facility is historical: the `stream-chain` library was originally designed
+when generators were not available. Now it can be used for backward compatibility.
+
 ## `manySymbol`
 
 Used internally to mark a value as multiple values. The definition:
