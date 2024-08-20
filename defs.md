@@ -2,6 +2,13 @@
 
 Its properties are mixed in or otherwise duplicated in other modules like `chain()` itself.
 
+The example of usage:
+
+```js
+import {none} from 'stream-chain/defs.js';
+// const {none} = require('stream-chain/defs.js');
+```
+
 # Special return values for functions
 
 ## `none`
