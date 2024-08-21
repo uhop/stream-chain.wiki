@@ -1,5 +1,3 @@
-*TBD: this is the 2.x version. It should be updated for the 3.x version.*
-
 Just examples. Think about how you would do them without `stream-chain`.
 
 * [Simple pipeline](#simple-pipeline)
@@ -13,14 +11,14 @@ Just examples. Think about how you would do them without `stream-chain`.
 # Simple pipeline
 
 ```js
-const Chain = require('stream-chain');
+import chain from 'stream-chain';
 
-const fs = require('fs');
-const zlib = require('zlib');
-const {Transform} = require('stream');
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import {Transform} from 'node:stream';
 
 // the chain will work on a stream of number objects
-const chain = new Chain([
+const pipeline = chain([
   // transforms a value
   x => x * x,
   // returns several values
@@ -55,7 +53,7 @@ dataSource.pipe(chain).pipe(fs.createWriteStream('output.txt.gz'));
 # Using asynchronous generators
 
 ```js
-const {chain} = require('stream-chain');
+import chain from 'stream-chain';
 
 const family = chain([
   async function*(person) {
@@ -91,48 +89,34 @@ people.pipe(family);
 A block of regular functions can be separated and included in an array. Functions in such block will be combined without using streams to improve the performance.
 
 ```js
-const lessEfficient = chain([
+import gen from 'stream-chain/gen.js';
+
+const somePipe = [
   x => x * x,
   x => 2 * x
   // ... more stages
-]);
+];
 
-const moreEfficient = chain([
-  [
-    x => x * x,
-    x => 2 * x
-  ]
+const otherPipe = gen(
+  x => x + 1,
+  x => Math.sqrt(x)
   // ... more stages
-]);
+);
 
-const comp = request('stream-chain/utils/comp');
-
-const evenMoreEfficient = chain([
-  comp(
-    x => x * x,
-    x => 2 * x
-  )
-  // ... more stages
-]);
-
-// or use gen() the same way:
-const gen = request('stream-chain/utils/gen');
-
-const theCoolest = chain([
-  gen(
-    x => x * x,
-    x => 2 * x
-  )
+const myPipe = chain([
+  somePipe,
+  otherPipe
   // ... more stages
 ]);
 ```
 
 ## Filter out values
 
-Returning `Chain.none` terminates the pipeline. In the example below, it is used to filter out all even values.
+Returning `chain.none` terminates the pipeline. In the example below, it is used to filter out
+all even values.
 
 ```js
-const {chain, none, final} = require('stream-chain');
+import chain, {none, finalValue} from 'stream-chain';
 
 const pipeline = chain([
   [
@@ -149,15 +133,14 @@ const pipeline = chain([
 
 ## Return a final value prematurely
 
-Wrapping value in `final()` terminates a pipeline and uses the value as the final result. The example below does not double odd values.
+Wrapping value in `finalValue()` terminates a pipeline and uses the value as the final result.
+The example below does not double odd values.
 
 ```js
-const {chain, none, final} = require('stream-chain');
-
 const pipeline = chain([
   [
     x => x * x,
-    x => x % 2 ? final(x) : x,
+    x => x % 2 ? finalValue(x) : x,
     x => 2 * x
   ]
   // ... more stages
@@ -174,20 +157,18 @@ Sometimes all we need is to wrap a function into a [Transform](https://nodejs.or
 ## Wrap a function
 
 ```js
-const {convertToTransform} = require('stream-chain');
+import asStream from 'stream-chain/asStream.js';
 
-const stream = convertToTransform(x => x + 1);
+const stream = asStream(x => x + 1);
 ```
 
 ## Wrap and combine functions
 
 ```js
-const {convertToTransform} = require('stream-chain');
-
-const stream = convertToTransform([
+const stream = asStream(gen(
   x => x * x,
   x => 2 * x
-]);
+));
 ```
 
 # Slicing streams
@@ -197,7 +178,7 @@ const stream = convertToTransform([
 This example processes only 5 items from the beginning of a stream.
 
 ```js
-const take = require('stream-json/utils/take');
+import take from 'stream-json/utils/take.js';
 
 const pipeline = chain([
   take(5)
@@ -210,7 +191,7 @@ const pipeline = chain([
 This example skips 5 items from the beginning of a stream.
 
 ```js
-const skip = require('stream-json/utils/skip');
+import skip from 'stream-json/utils/skip.js';
 
 const pipeline = chain([
   skip(5)
@@ -223,6 +204,8 @@ const pipeline = chain([
 This example skips 5 items from the beginning of a stream and takes the next 5.
 
 ```js
+import takeWithSkip from 'stream-json/utils/takeWithSkip.js';
+
 const lessEfficient = chain([
   skip(5),
   take(5)
@@ -230,7 +213,7 @@ const lessEfficient = chain([
 ]);
 
 const moreEfficient = chain([
-  take({n: 5, skip: 5})
+  takeWithSkip(5, 5)
   // ... more stages
 ]);
 ```
@@ -240,7 +223,7 @@ const moreEfficient = chain([
 Takes while a condition is true.
 
 ```js
-const takeWhile = require('stream-json/utils/takeWhile');
+import takeWhile from 'stream-json/utils/takeWhile.js';
 
 const pipeline = chain([
   takeWhile(item => item !== 'separator')
@@ -253,7 +236,7 @@ const pipeline = chain([
 Skips while a condition is true.
 
 ```js
-const skipWhile = require('stream-json/utils/skipWhile');
+import skipWhile from 'stream-json/utils/skipWhile.js';
 
 const pipeline = chain([
   skipWhile(item => item !== 'separator')
@@ -274,14 +257,14 @@ const pipeline = chain([
 ]);
 ```
 
-# Folding
+# Folding AKA reducing
 
 It is the same as [reduce()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/Reduce) in JavaScript's arrays.
 
 ## Folding
 
 ```js
-const fold = require('stream-json/utils/fold');
+import fold from 'stream-json/utils/fold.js';
 
 const pipeline = chain([
   fold((acc, x) => acc + x, 0)
@@ -297,7 +280,7 @@ const pipeline = chain([
 `scan()` is like `fold()` but outputs all intermediate values of its accumulator.
 
 ```js
-const scan = require('stream-json/utils/scan');
+import scan from 'stream-json/utils/scan.js';
 
 const pipeline = chain([
   scan((acc, x) => acc + x, 0)
@@ -313,9 +296,9 @@ const pipeline = chain([
 `Reduce` is a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream, which is used at the end of a pipeline to accumulate items. Its accumulator is available as a property. It can be used like `fold()` and `scan()`.
 
 ```js
-const {reduce} = require('stream-json/utils/Reduce');
+import reduceStream from 'stream-json/utils/reduceStream.js';
 
-const toArray = reduce((acc, x) => {
+const toArray = reduceStream((acc, x) => {
   acc.push(x);
   return acc;
 }, []);
@@ -329,77 +312,27 @@ const pipeline = chain([
 // toArray.accumulator is [1, 2, 3]
 ```
 
-# Combined functions on steroids!
-
-Unlike array-combined functions `comp()` and `gen()` can combine asynchronous and regular functions and generators. It allows functions to return multiple values wrapped in `many()`. Of course, `none` and `final()` works too.
-
-## Using generators
-
-```js
-const {comp} = require('stream-chain/utils/comp');
-
-const pipeline = chain([
-  comp(
-    function*(x) {
-      yield x;
-      yield 10 * x;
-    },
-    x => 2 * x
-  )
-  // ... more stages
-]);
-
-// input: 1, 2, 3
-// output: 2, 20, 4, 40, 6, 60 
-```
+# Advanced use cases
 
 ## Using many()
 
 ```js
-const {chain, many} = require('stream-chain');
-const {comp} = require('stream-chain/utils/comp');
-
 const pipeline = chain([
-  comp(
-    x => many([x, 10 * x]),
-    x => 2 * x
-  )
+  x => many([x, 10 * x]),
+  x => 2 * x
   // ... more stages
 ]);
 
 // input: 1, 2, 3
-// output: 2, 20, 4, 40, 6, 60 
+// output: 2, 20, 4, 40, 6, 60
 ```
 
 ## Using asynchronous functions
 
 ```js
 const pipeline = chain([
-  comp(
-    async x => await getItemNumberFromDB(x),
-    x => 2 * x
-  )
-  // ... more stages
-]);
-```
-
-## Combine functions as a function
-
-Make a separate function has its benefits &mdash; you can use it with streams or without streams. `comp.asFun()` returns an asynchronous function.
-
-```js
-const doubler = comp.asFun(
   async x => await getItemNumberFromDB(x),
   x => 2 * x
-);
-
-const pipeline = chain([
-  doubler
   // ... more stages
 ]);
-
-doubler(42)
-  .then(value => console.log(value))
-  .catch(error => console.error(error));
-
 ```
