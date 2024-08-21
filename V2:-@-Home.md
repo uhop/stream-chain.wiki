@@ -5,14 +5,10 @@
 [![Node.js CI][node-ci-img]][node-ci-url]
 [![NPM version][npm-img]][npm-url]
 
-[![Known Vulnerabilities][snyk-img]][snyk-url]
-
 [npm-img]:      https://img.shields.io/npm/v/stream-chain.svg
 [npm-url]:      https://npmjs.org/package/stream-chain
-[node-ci-img]:  https://github.com/uhop/stream-chain/workflows/Node.js%20CI/badge.svg?branch=master
-[node-ci-url]:  https://github.com/uhop/stream-chain/actions?query=workflow%3A%22Node.js+CI%22
-[snyk-img]:     https://snyk.io/test/github/uhop/stream-chain/badge.svg?targetFile=package.json
-[snyk-url]:     https://snyk.io/test/github/uhop/stream-chain?targetFile=package.json
+[node-ci-img]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg
+[node-ci-url]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml
 
 # About
 
