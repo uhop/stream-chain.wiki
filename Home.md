@@ -1,4 +1,4 @@
-**This is the home of the upcoming version: 3.x.** The home for 2.x can be found [here](./V2:-@-Home).
+**This is the home of the 3.x version.** The home for 2.x can be found [here](./V2:-@-Home).
 
 # Dashboard
 
@@ -10,35 +10,46 @@
 [node-ci-img]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg
 [node-ci-url]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml
 
-*TBD: this is the 2.x version. It should be updated for the 3.x version.*
-
 # About
 
-`stream-chain` bridges JavaScript functions with streams efficiently. It creates a chain of streams out of regular functions, asynchronous functions, generators, and existing streams, while properly handling [backpressure](https://nodejs.org/en/docs/guides/backpressuring-in-streams/). The resulting chain is represented as a [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream, which can be combined with other streams in the usual way.
+`stream-chain` bridges JavaScript functions with streams efficiently. It creates a chain of streams out of regular functions, asynchronous functions, generators, and existing streams, while properly handling [backpressure](https://nodejs.org/en/learn/modules/backpressuring-in-streams). The resulting chain is represented as a [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream, which can be combined with other streams in the usual way.
 
-It is purpose is to simplify creating powerful object-processing pipelines. It eliminates a boilerplate helping to concentrate on functionality without losing the performance.
+It is purpose is to simplify creating powerful object-processing pipelines. It eliminates a boilerplate helping to concentrate on the functionality without losing the performance.
 
 `stream-chain` is a lightweight, no-dependencies micro-package. It is distributed under New BSD license.
 
 # Why?
 
-Making processing pipelines appears to be easy: just chain functions one after another, and we are done. Real life pipelines filter objects out and/or produce more objects out of a few ones. On top of that, we have to deal with asynchronous operations, while processing or producing data: networking, databases, files, user responses, and so on. An unequal number of values per stage and unequal throughput of stages introduced problems like [backpressure](https://nodejs.org/en/docs/guides/backpressuring-in-streams/), which requires algorithms implemented by [streams](https://nodejs.org/api/stream.html).
+Making processing pipelines appears to be easy: just chain functions one after another, and we are done. Real life pipelines filter objects out and/or produce more objects out of a few ones. On top of that, we have to deal with asynchronous operations, while processing or producing data: networking, databases, files, user responses, and so on. An unequal number of values per stage and unequal throughput of stages introduced problems like [backpressure](https://nodejs.org/en/learn/modules/backpressuring-in-streams), which requires algorithms implemented by [streams](https://nodejs.org/api/stream.html).
 
 While many API improvements were made to make streams easy to use, in reality, a lot of boilerplate is required when creating a pipeline. `stream-chain` eliminates many of them helping to keep your programs uncluttered and beautiful.
 
 # Documentation
 
 * [Intro by examples](./Intro) &mdash; see what it can do!
-* [Chain](./Chain) &mdash; the heart of the package.
+* [chain()](./chain()) &mdash; the heart of the package.
+* Transducers:
+  * [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions.
+  * [fun()](./fun) &mdash; creates an asynchronous function from a list of functions.
+* Adapters:
+  * [asStream()](./asStream) &mdash; converts a function into a transforming stream.
 * Various useful helpers:
   * Slicing utilities:
-    * [take()](./utils:-take()) &mdash; takes only a specified number of items from the stream. Can skip as well.
-    * [takeWhile()](./utils:-takeWhile()) &mdash; takes items while a condition is true.
-    * [skip()](./utils:-skip()) &mdash; skips a specified number of items.
-    * [skipWhile()](./utils:-skipWhile()) &mdash; skips items while a condition is true.
+    * [take()](./utils#utilstakejs) &mdash; takes only a specified number of items from the stream.
+    * [takeWhile()](./utils#utilstakewhilejs) &mdash; takes items while a condition is true.
+    * [takeWithSkip()](./utils#utilstakewithskipjs) &mdash; skips, then takes a specified number of items.
+    * [skip()](./utils#utilsskipjs) &mdash; skips a specified number of items.
+    * [skipWhile()](./utils#utilsskipwhilejs) &mdash; skips items while a condition is true.
   * Fold AKA reduce:
-    * [fold()](./utils:-fold()) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
-    * [scan()](./utils:-scan()) &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to [fold()](./utils:-fold()).
-    * [Reduce](./utils:-Reduce) &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like [fold()](./utils:-fold()). The accumulator is available as a property on a stream's instance.
-  * Light-weight transducers:
-    * [comp()](./utils:-comp()) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
+    * [fold()](./utils#utilsfoldjs) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
+    * [reduce()](./utils#utilsreducejs) &mdash; an alias for [fold()](./utils#utilsfoldjs).
+    * [reduceStream()](./utils#utilsreducestreamjs) &mdash; accumulates items using a supplied reducer function. The current value of the accumulator is available as a property on the stream's instance.
+    * [scan()](./utils#utilsscanjs) &mdash; updates an accumulator with each item and passes the current value of the accumulator. It is a companion to [fold()](./utils#utilsfoldjs).
+  * Stream adapters:
+    * [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into
+      a readable stream.
+  * Stream helpers:
+    * [fixUtf8Stream()](./utils#utilsfixutf8streamjs) &mdash; makes sure that chunks don't break
+    multi-byte UTF-8 characters by repartitioning them.
+    * [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
+    * [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
