@@ -1,21 +1,22 @@
 `utils` is a collection of useful utilities:
 
 * Slicing:
-  * [skip()](#skip)
-  * [skipWhile()](#skipwhile)
-  * [take()](#take)
-  * [takeWhile()](#takewhile)
-  * [takeWithSkip()](#takewithskip)
+  * [skip()](#utilsskipjs)
+  * [skipWhile()](#utilsskipwhilejs)
+  * [take()](#utilstakejs)
+  * [takeWhile()](#utilstakewhilejs)
+  * [takeWithSkip()](#utilstakewithskipjs)
 * Folding AKA reducing:
-  * [fold()](#fold)
-  * [reduce()](#reduce)
-  * [reduceStream()](#reducestream)
-  * [scan()](#scan)
+  * [fold()](#utilsfoldjs)
+  * [reduce()](#utilsreducejs)
+  * [reduceStream()](#utilsreducestreamjs)
+  * [scan()](#utilsscanjs)
 * Adapting:
-  * [readableFrom()](#readablefrom)
+  * [readableFrom()](#utilsreadablefromjs)
 * Stream helpers:
-  * [fixUtf8Stream()](#fixutf8stream)
-  * [lines()](#lines)
+  * [fixUtf8Stream()](#utilsfixutf8streamjs)
+  * [lines()](#utilslinesjs)
+  * [batch()](#utilsbatchjs)
 
 # Slicing
 
@@ -197,7 +198,8 @@ chain([
 
 ## `utils/fixUtf8Stream.js`
 
-`fixUtf8Stream()` is a function that emits valid UTF-8 strings from a stream of bytes.
+`fixUtf8Stream()` is a function that emits valid UTF-8 strings from a stream of bytes
+by repartitioning chunks.
 
 It solves a simple problem: streams are not aware of any encodings and can read bytes
 breaking multi-byte characters. It is fine when we are dealing with ASCII, but will break
@@ -228,5 +230,20 @@ import lines from 'stream-json/utils/lines.js';
 chain([
   lines(),
   // ...
+]);
+```
+
+## `utils/batch.js`
+
+`batch(size)` is a function that emits batches of `size` items as arrays. The last batch may be
+smaller than `size`.
+
+```js
+// const batch = require('stream-json/utils/batch.js');
+import batch from 'stream-json/utils/batch.js';
+
+chain([
+  function* () { for (let i = 0; i < 10; ++i) yield i; },
+  batch(3) // produces: [0, 1, 2], [3, 4, 5], [6, 7, 8], [9]
 ]);
 ```
