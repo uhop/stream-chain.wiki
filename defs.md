@@ -1,6 +1,6 @@
 `defs` is a module, which defines all special constants and convenience methods used in [chain()](./chain()).
 
-Its properties are mixed in or otherwise duplicated in other modules like `chain()` itself.
+Its properties are mixed in or otherwise duplicated and re-exported in other modules like `chain()`.
 
 The example of usage:
 
