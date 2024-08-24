@@ -14,6 +14,13 @@ The function accepts the following arguments:
   * The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
   * An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim.
   * All falsy values are simply ignored.
+  * *(Since 3.1.0)* A web stream object. It is adapted to a corresponding Node stream:
+    * `ReadableStream` &rArr; `Readable` (for the very first stream).
+    * `WritableStream` &rArr; `Writable` (for the very last stream).
+    * `{readable, writable}` pair &rArr; `Duplex`.
+    * Notes:
+      * As of 8/24/2024 Node's support for web streams is still mostly experimental.
+      * The `fromWeb()` functions are used to adapt web streams to Node streams with the `{objectMode: true}` option. If you want to specify something different, you can use the `fromWeb()` functions directly.
   * *Notes on how different values are handled can be found below.*
 * `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
   * If `options` is not specified, or falsy, it is assumed to be an empty object.
@@ -41,6 +48,9 @@ dataSource.pipe(pipeline);
 ### Streams
 
 Streams are used as is.
+
+*(Since 3.1.0)* A web stream object can be used as a regular Node stream. It will be adapted automatically
+to a corresponding Node stream with the `{objectMode: true}` option.
 
 ### Grouped functions
 
