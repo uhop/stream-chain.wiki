@@ -13,9 +13,9 @@ Just examples. Think about how you would do them without `stream-chain`.
 ```js
 const Chain = require('stream-chain');
 
-const fs = require('fs');
-const zlib = require('zlib');
-const {Transform} = require('stream');
+const fs = require('node:fs');
+const zlib = require('node:zlib');
+const {Transform} = require('node:stream');
 
 // the chain will work on a stream of number objects
 const chain = new Chain([
@@ -348,7 +348,7 @@ const pipeline = chain([
 ]);
 
 // input: 1, 2, 3
-// output: 2, 20, 4, 40, 6, 60 
+// output: 2, 20, 4, 40, 6, 60
 ```
 
 ## Using many()
@@ -366,7 +366,7 @@ const pipeline = chain([
 ]);
 
 // input: 1, 2, 3
-// output: 2, 20, 4, 40, 6, 60 
+// output: 2, 20, 4, 40, 6, 60
 ```
 
 ## Using asynchronous functions
