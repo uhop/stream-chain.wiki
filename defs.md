@@ -363,6 +363,14 @@ This function checks if a value is derived from a function list. It is mostly us
 
 This function extracts the function list from a value. It is mostly used internally.
 
+## `clearFunctionList(fn)`
+
+In some cases we want to suppress the function list optimization and use the wrapper function as is.
+A good example would be final values scoped for a specific function list.
+This function clears the function list from a value suppressing the optimization.
+
+It returns `fn`.
+
 # Exceptions
 
 ## `Stop`
