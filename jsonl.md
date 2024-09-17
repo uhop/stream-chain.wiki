@@ -85,6 +85,8 @@ that is not valid JSON Lines.
 <!-- markdownlint-disable-next-line no-duplicate-heading -->
 ## Examples
 
+A simple JSONL output:
+
 ```js
 // const chain = require('stream-chain');
 // const parser = require('stream-chain/jsonl/parser.js');
@@ -104,4 +106,18 @@ chain([
   x => [x], // wrap each object in an array
   stringerStream() // produces a valid JSON Lines file
 ]);
+```
+
+Return an array of objects:
+
+```js
+const asArray = stringerStream({
+  prefix: '[',
+  suffix: ']',
+  separator: ','
+});
+
+// for a stream of numbers: 1, 2, 3
+// it produces this string:
+// [1,2,3]
 ```
