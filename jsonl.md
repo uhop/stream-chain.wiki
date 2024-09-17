@@ -1,3 +1,5 @@
+<!-- markdownlint-disable first-line-heading -->
+
 `jsonl` is a module that parses and stringifies [JSON Lines](https://jsonlines.org/) files.
 
 # `jsonl/parser.js`
@@ -39,6 +41,7 @@ function (see `parser()` above).
 
 Effectively, it is `parser()` wrapped with `asStream()` with proper default for stream object modes.
 
+<!-- markdownlint-disable-next-line no-duplicate-heading -->
 ## Examples
 
 ```js
@@ -79,6 +82,7 @@ it defines the following optional properties to customize the output:
 **Warning:** specifying `prefix`, `suffix`, `separator`, or `emptyValue` may result in an output
 that is not valid JSON Lines.
 
+<!-- markdownlint-disable-next-line no-duplicate-heading -->
 ## Examples
 
 ```js

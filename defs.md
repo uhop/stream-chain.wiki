@@ -1,6 +1,10 @@
-`defs` is a module, which defines all special constants and convenience methods used in [chain()](./chain()).
+<!-- markdownlint-disable first-line-heading -->
 
-Its properties are mixed in or otherwise duplicated and re-exported in other modules like `chain()`.
+`defs` is a module, which defines all special constants and convenience methods
+used in [chain()](./chain()).
+
+Its properties are mixed in or otherwise duplicated and re-exported in other modules
+like `chain()`.
 
 The example of usage:
 
@@ -189,7 +193,6 @@ const manySymbol = Symbol.for('object-stream.many');
 ## `many(values)`
 
 This is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function.
-
 
 ```js
 // import chain, {many} from 'stream-chain';

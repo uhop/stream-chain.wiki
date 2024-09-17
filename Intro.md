@@ -1,12 +1,29 @@
+<!-- markdownlint-disable first-line-heading -->
+
 Just examples. Think about how you would do them without `stream-chain`.
 
-* [Simple pipeline](#simple-pipeline)
-* [Using asynchronous generators](#using-asynchronous-generators)
-* [Combined functions](#combined-functions)
-* [Create `Transform` out of functions](#create-transform-out-of-functions)
-* [Slicing streams](#slicing-streams)
-* [Folding](#folding)
-* [Combined functions on steroids!](#combined-functions-on-steroids)
+- [Simple pipeline](#simple-pipeline)
+- [Using asynchronous generators](#using-asynchronous-generators)
+- [Combined functions](#combined-functions)
+  - [Filter out values](#filter-out-values)
+  - [Return a final value prematurely](#return-a-final-value-prematurely)
+- [Create `Transform` out of functions](#create-transform-out-of-functions)
+  - [Wrap a function](#wrap-a-function)
+  - [Wrap and combine functions](#wrap-and-combine-functions)
+- [Slicing streams](#slicing-streams)
+  - [Take](#take)
+  - [Skip](#skip)
+  - [Take \& skip together](#take--skip-together)
+  - [Conditional take](#conditional-take)
+  - [Conditional skip](#conditional-skip)
+  - [Conditional take \& skip together](#conditional-take--skip-together)
+- [Folding AKA reducing](#folding-aka-reducing)
+  - [Folding](#folding)
+  - [Scanning](#scanning)
+  - [Dedicated reducer](#dedicated-reducer)
+- [Advanced use cases](#advanced-use-cases)
+  - [Using many()](#using-many)
+  - [Using asynchronous functions](#using-asynchronous-functions)
 
 # Simple pipeline
 

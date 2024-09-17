@@ -1,3 +1,5 @@
+<!-- markdownlint-disable first-line-heading -->
+
 `asStream()` creates a `Duplex` stream from any function. It supports regular functions,
 asynchronous functions, generator functions, and asynchronous generator functions.
 The result can be used as a regular stream.

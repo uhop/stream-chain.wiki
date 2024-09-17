@@ -1,3 +1,5 @@
+<!-- markdownlint-disable first-line-heading -->
+
 `fun()` is an equivalent of [gen()](./gen). It wraps a list of functions organized
 as a sequential pipeline.
 

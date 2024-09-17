@@ -1,3 +1,5 @@
+<!-- markdownlint-disable first-line-heading -->
+
 `gen()` creates a pipeline of functions that is wrapped as an asynchronous generator function.
 All types of functions are supported in the pipeline.
 

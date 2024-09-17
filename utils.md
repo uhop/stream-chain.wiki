@@ -1,3 +1,5 @@
+<!-- markdownlint-disable first-line-heading -->
+
 `utils` is a collection of useful utilities:
 
 * Slicing:
