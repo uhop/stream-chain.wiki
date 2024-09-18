@@ -339,7 +339,7 @@ It is mostly used internally.
 
 Helper functions to mark a function as being a wrapper for a list of functions.
 A function list is an array of functions used in chains.
-It is a feature used internally to optimize pilelines:
+It is a feature used internally to optimize pipelines:
 when available a function list is inlined into the pipeline instead of using the wrapper function.
 It is used by [gen](./gen) and [fun](./fun) modules.
 
