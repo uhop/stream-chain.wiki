@@ -38,7 +38,7 @@ const chain = gen(
   function* (n) { for (let i = 0; i < n; ++i) yield i; },
   x => x * x
 );
-for (const i of chain(3)) {
+for await (const i of chain(3)) {
   console.log(i); // 0, 1, 4
 }
 ```
