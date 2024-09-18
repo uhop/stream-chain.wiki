@@ -393,6 +393,10 @@ const p1 = gen(x => x + 1, x => x * x);
 
 // treated as an opaque function
 const p2 = clearFunctionList(gen(x => x + 1, x => x * x));
+
+const c1 = gen(p1, p2);
+// effectively the same as:
+const c2 = gen(x => x + 1, x => x * x, p2);
 ```
 
 # Exceptions
