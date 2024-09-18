@@ -24,13 +24,10 @@ will be included verbatim. All falsy values will be simply ignored.
 
 Functions can use any special values defined in [defs](./defs) (and re-exported in [chain()](./chain())).
 
-If at least one function is "flushable" (see `flushable()` of [defs](./defs)) then
+If at least one function is "flushable" (see [flushable functions](./defs#flushable-functions)) then
 the generator function will be marked as flushable.
 
-If a function is marked as having a function list (see `setFunctionList()` of [defs](./defs)) then
-the list will be used instead of the function.
-
-The resulting function will be marked as having a function list.
+The resulting function will be marked as having a function list (see [function lists](./defs#function-lists)).
 
 ## Examples
 
@@ -38,7 +35,7 @@ The resulting function will be marked as having a function list.
 import gen from 'stream-chain/gen.js';
 
 const chain = gen(
-  function* (n) { for (let i = 0; i < n; i++) yield i; },
+  function* (n) { for (let i = 0; i < n; ++i) yield i; },
   x => x * x
 );
 for (const i of chain(3)) {

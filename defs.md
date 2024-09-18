@@ -337,9 +337,18 @@ It is mostly used internally.
 
 # Function lists
 
-Helper functions to mark a function as being derived from a function list.
-A function list is an array of functions. It is a feature used internally to optimize pilelines.
+Helper functions to mark a function as being a wrapper for a list of functions.
+A function list is an array of functions used in chains.
+It is a feature used internally to optimize pilelines:
+when available a function list is inlined into the pipeline instead of using the wrapper function.
 It is used by [gen](./gen) and [fun](./fun) modules.
+
+This optimization is used for performance reasons and is enabled by default.
+
+In some cases this it can cause logical problems. For example, if you use [finalValue()](#final-values)
+it will not work as expected if you use a function list. Essentially it will be globalized.
+If your intention was to confine the final value to a specific segment, use
+[clearFunctionList()](#clearfunctionlistfn) to suppress the optimization.
 
 ## `fListSymbol`
 
@@ -373,6 +382,18 @@ A good example would be final values scoped for a specific function list.
 This function clears the function list from a value suppressing the optimization.
 
 It returns `fn`.
+
+Example:
+
+```js
+import {gen, clearFunctionList} from 'stream-chain';
+
+// treated as a wrapper, the functions will be inlined
+const p1 = gen(x => x + 1, x => x * x);
+
+// treated as an opaque function
+const p2 = clearFunctionList(gen(x => x + 1, x => x * x));
+```
 
 # Exceptions
 
