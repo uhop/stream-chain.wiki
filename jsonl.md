@@ -7,6 +7,10 @@
 This module defines the parser function: `parser([reviver])`. It takes an optional `reviver` function as
 an argument and returns a function chain that parses [JSON Lines](https://jsonlines.org/) files.
 
+As of *3.3.0* `reviver` can be an object with two properties: `reviver` and `ignoreErrors`.
+The first one is the function defined above and the second one is a boolean. If `ignoreErrors` is
+truthy then all JSON parsing errors are ignored silently. It defaults to `false`.
+
 The returned function is constructed with [gen()](./gen).
 
 ## Examples
@@ -39,7 +43,10 @@ an optional `options` object as an argument and returns a stream that parses
 to `false` and `readableObjectMode` to `true`. Additionally, it defines an optional `reviver`
 function (see `parser()` above).
 
-Effectively, it is `parser()` wrapped with `asStream()` with proper default for stream object modes.
+As of *3.3.0* it defines an optional property `ignoreErrors`. If it is truthy then all JSON
+parsing errors are ignored silently. It defaults to `false`.
+
+Effectively, it is `parser()` wrapped with `asStream()` with the proper default for stream object modes.
 
 <!-- markdownlint-disable-next-line no-duplicate-heading -->
 ## Examples
