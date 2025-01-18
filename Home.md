@@ -29,7 +29,7 @@ While many API improvements were made to make streams easy to use, in reality, a
 # Documentation
 
 * [Intro by examples](./Intro) &mdash; see what it can do!
-* [chain()](./chain()) &mdash; the heart of the package.
+* [chain()](./chain()) &mdash; the heart of the package (imported as `stream-chain`).
 * Transducers:
   * [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions.
   * [fun()](./fun) &mdash; creates an asynchronous function from a list of functions.

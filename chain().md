@@ -1,4 +1,4 @@
-<!-- markdownlint-disable first-line-heading -->
+<!-- markdownlint-disable first-line-heading no-emphasis-as-heading -->
 
 `chain()`, which is the default export of the `stream-chain` package, is a factory function that returns a stream based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events. It accepts an array of streams of functions and combines them together efficiently. The result can be used as a regular stream.
 
@@ -111,6 +111,14 @@ the next function in the chain. Instead it will be used as a final value of the 
 #### Returned value: anything else
 
 Any other value is passed to the next function in the chain unchanged.
+
+## TS-specific: `chainUnchecked<W, R>(fns[, options])`
+
+*Since 3.4.0*
+
+In the JS land it is an alias of `chain()`. In the TS land it is a version of `chain()`
+that does not check the `fns` parameter type. If you want to specify input and output types,
+you can do that explicitly with `W`and `R`.
 
 # Properties
 
