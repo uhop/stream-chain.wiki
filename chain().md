@@ -120,6 +120,16 @@ In the JS land it is an alias of `chain()`. In the TS land it is a version of `c
 that does not check the `fns` parameter type. If you want to specify input and output types,
 you can do that explicitly with `W`and `R`.
 
+Example:
+
+```ts
+import {chainUnchecked} from 'stream-chain';
+
+const pipeline = chainUnchecked<number, number>([x => x * x]);
+pipeline.on('error', error => console.error(error));
+dataSource.pipe(pipeline);
+```
+
 # Properties
 
 The following public properties are available: `streams`, `input`, `output`.
