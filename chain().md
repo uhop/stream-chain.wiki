@@ -177,6 +177,8 @@ For convenience of users, the module defines static properties on `chain` import
   * Testers: `isFinalValue(value)`, `isMany(value)`, `isFlushable(value)`, `isFunctionList(value)`.
   * Getters: `getFinalValue(value)`, `getManyValues(value)`, `getFunctionList(value)`.
   * Setters: `flushable(value, final)`, `setFunctionList(value, fns)`.
+  * *(Since 3.4.0)* `Many`-related helpers: `toMany(value)`, `normalizeMany(value)`,
+    `combineMany(value1, value2)`, `combineManyMut(value1, value2)`.
 
 See corresponding modules for details.
 
