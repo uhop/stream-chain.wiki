@@ -265,6 +265,88 @@ dataSource
   ]));
 ```
 
+## `toMany(value)`
+
+`toMany(value)` is a companion to `many()`. It converts a single value to a multiple value.
+
+```js
+// import {none, toMany} from 'stream-chain';
+// const {none, toMany} = require('stream-chain');
+
+import {none, toMany} from 'stream-chain/defs.js';
+
+toMany(none);            // => many([])
+toMany(42);              // => many([42])
+toMany(many([1, 2, 3])); // => many([1, 2, 3])
+```
+
+`toMany()` returns a `Many` value.
+
+## `normalizeMany(value)`
+
+`normalizeMany(value)` is a companion to `many()`. It converts a multiple value to a single value, if possible:
+
+```js
+// import {many, normalizeMany} from 'stream-chain';
+// const {many, normalizeMany} = require('stream-chain');
+
+import {many, normalizeMany} from 'stream-chain/defs.js';
+
+normalizeMany(many([]));        // => none
+normalizeMany(many([1]));       // => 1
+normalizeMany(many([1, 2, 3])); // => many([1, 2, 3])
+```
+
+`normalizeMany()` returns `none`, if the value is an empty `Many` value. If it is a `Many` value
+with a single value, it returns that value. Otherwise, it returns the original value.
+
+## `combineMany(value1, value2)`
+
+`combineMany(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
+all values from both arguments:
+
+```js
+// import {many, combineMany} from 'stream-chain';
+// const {many, combineMany} = require('stream-chain');
+
+import {many, combineMany} from 'stream-chain/defs.js';
+
+combineMany(none, none);            // => many([])
+combineMany(none, 2);               // => many([2])
+combineMany(1, none);               // => many([1])
+combineMany(none, many([]));        // => many([])
+combineMany(1, many([]));           // => many([1])
+combineMany(none, many([1, 2, 3])); // => many([1, 2, 3])
+combineMany(0, many([1, 2, 3]));    // => many([0, 1, 2, 3])
+combineMany(many([1]), many([2]));  // => many([1, 2])
+```
+
+`combineMany()` returns a new `Many` value. Arguments are unchanged. Values are concatenated
+in the order they are provided: `value1` followed by `value2`.
+
+## `combineManyMut(value1, value2)`
+
+`combineManyMut(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
+all values from both arguments. This function is like `combineMany()`, but it can mutate
+the first argument by appending values from the second argument.
+
+This function is provided for performance reasons and should be used with caution.
+
+Example:
+
+```js
+// import {many, combineManyMut} from 'stream-chain';
+// const {many, combineManyMut} = require('stream-chain');
+
+import {many, combineManyMut} from 'stream-chain/defs.js';
+
+let result = many([1, 2, 3]);
+if (someFlag) {
+  result = combineManyMut(result, many([4, 5, 6]));
+}
+// do something with result
+```
+
 # Flushable functions
 
 Helper functions to mark a function as being flushable. A flushable function will be called
