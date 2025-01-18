@@ -1,4 +1,4 @@
-<!-- markdownlint-disable first-line-heading -->
+<!-- markdownlint-disable first-line-heading no-emphasis-as-heading -->
 
 `defs` is a module, which defines all special constants and convenience methods
 used in [chain()](./chain()).
@@ -267,6 +267,8 @@ dataSource
 
 ## `toMany(value)`
 
+*Since 3.4.0*
+
 `toMany(value)` is a companion to `many()`. It converts a single value to a multiple value.
 
 ```js
@@ -283,6 +285,8 @@ toMany(many([1, 2, 3])); // => many([1, 2, 3])
 `toMany()` returns a `Many` value.
 
 ## `normalizeMany(value)`
+
+*Since 3.4.0*
 
 `normalizeMany(value)` is a companion to `many()`. It converts a multiple value to a single value, if possible:
 
@@ -301,6 +305,8 @@ normalizeMany(many([1, 2, 3])); // => many([1, 2, 3])
 with a single value, it returns that value. Otherwise, it returns the original value.
 
 ## `combineMany(value1, value2)`
+
+*Since 3.4.0*
 
 `combineMany(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
 all values from both arguments:
@@ -325,6 +331,8 @@ combineMany(many([1]), many([2]));  // => many([1, 2])
 in the order they are provided: `value1` followed by `value2`.
 
 ## `combineManyMut(value1, value2)`
+
+*Since 3.4.0*
 
 `combineManyMut(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
 all values from both arguments. This function is like `combineMany()`, but it can mutate
