@@ -79,7 +79,7 @@ an optional `options` object as an argument and returns a stream that stringifie
 It defaults `writableObjectMode` to `true` and `readableObjectMode` to `false`. Additionally,
 it defines the following optional properties to customize the output:
 
-* `reviver` &mdash; a function. It is used as a second argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+* `replacer` &mdash; a function. It is used as a second argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
 * `space` &mdash; a number or a string. It is used as a third argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
 * `prefix` &mdash; a string. It is used as a text to be prepended to the output. Defaults to an empty string.
 * `suffix` &mdash; a string. It is used as a text to be appended to the output. Defaults to an empty string.
