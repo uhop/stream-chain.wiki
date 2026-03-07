@@ -6,24 +6,24 @@ Many details about this package can be discovered by looking at test files locat
 
 The constructor accepts the following arguments:
 
-* `fns` is an array. Its items can be one of:
-  * Function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
-  * Array of regular functions.
-  * [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
-  * [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream.
-  * The very first stream can be [Readable](https://nodejs.org/api/stream.html#stream_class_stream_readable).
-  * The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
-  * All falsy values are simply ignored.
-  * *Notes on how different values are handled can be found below.*
-* `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
-  * If `options` is not specified, or falsy, it is assumed to be:
+- `fns` is an array. Its items can be one of:
+  - Function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
+  - Array of regular functions.
+  - [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
+  - [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream.
+  - The very first stream can be [Readable](https://nodejs.org/api/stream.html#stream_class_stream_readable).
+  - The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
+  - All falsy values are simply ignored.
+  - _Notes on how different values are handled can be found below._
+- `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
+  - If `options` is not specified, or falsy, it is assumed to be:
     ```js
     {writableObjectMode: true, readableObjectMode: true}
     ```
-  * Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
-    * Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
-  * Additionally the following custom properties are recognized:
-    * `skipEvents` is an optional flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
+  - Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
+    - Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
+  - Additionally the following custom properties are recognized:
+    - `skipEvents` is an optional flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
 
 An instance can be used to attach handlers for stream events.
 
@@ -47,7 +47,7 @@ It means "no value was produced", which effectively terminates the processing of
 
 #### Returned value: array
 
-*Deprecated since 2.1.0 &mdash; use `many()` instead.*
+_Deprecated since 2.1.0 &mdash; use `many()` instead._
 
 It is assumed that a function has produced several values (0 or more). All of them will be pushed to a stream.
 
@@ -56,7 +56,7 @@ The array cannot have any special values.
 How to return an array and pass it as a single value? Just wrap it into an array:
 
 ```js
-x => [[x, x + 1], []]
+x => [[x, x + 1], []];
 ```
 
 #### Returned value: `Promise`
@@ -65,7 +65,7 @@ It can be a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Re
 
 Restrictions on returned values:
 
-* It cannot return a generator object.
+- It cannot return a generator object.
 
 This case covers asynchronous functions.
 
@@ -75,7 +75,7 @@ It can be a generator or an object with a property named `next()`. It will be it
 
 Restrictions on returned values:
 
-* It cannot return a generator object.
+- It cannot return a generator object.
 
 This case covers generator functions.
 
@@ -97,7 +97,7 @@ Any other value is passed to a stream unchanged.
 
 Restrictions on returned values:
 
-* It cannot return a generator object.
+- It cannot return a generator object.
 
 ### Generator function
 
@@ -105,20 +105,20 @@ Restrictions on returned values:
 
 Restrictions on returned values:
 
-* It cannot return a generator object.
+- It cannot return a generator object.
 
 ### Array
 
-*Since 2.1.0*
+_Since 2.1.0_
 
-It is expected to be an array of regular functions (no asynchronous functions, no generators &mdash; if you want to combine those too use [comp()](./V2:-utils:-comp())). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
+It is expected to be an array of regular functions (no asynchronous functions, no generators &mdash; if you want to combine those too use [comp()](<./V2:-utils:-comp()>)). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
 
 #### Returned value: `Chain.none`
 
 If a function returns `Chain.none` it terminates a pipeline and no output value is produced.
 
 ```js
-x => Chain.none
+x => Chain.none;
 ```
 
 #### Returned value: `Chain.Final`
@@ -126,7 +126,7 @@ x => Chain.none
 `Chain.Final` is produced by `Chain.final()`. It terminates a pipeline (the array of functions) and returns a wrapped value as a final result.
 
 ```js
-x => Chain.final(x)
+x => Chain.final(x);
 ```
 
 #### Returned value: anything else
@@ -175,9 +175,7 @@ dataSource
 But in some cases `input` and `output` provide better control over how a data processing pipeline should be organized:
 
 ```js
-chain.output
-  .pipe(zlib.createGzip())
-  .pipe(fs.createWriteStream('output.txt.gz'));
+chain.output.pipe(zlib.createGzip()).pipe(fs.createWriteStream('output.txt.gz'));
 dataSource.pipe(chain.input);
 ```
 
@@ -187,35 +185,34 @@ Please select what style you want to use, and never mix them together with the s
 
 The following static properties are available:
 
-* `chain(fns[, options)`,
-* *(since 2.2.0)* `make(fns[, options)`,
-* *(since 2.2.0)* `convertToTransform(fn)`,
-* *(since 2.2.0)* `sanitize(value, stream)`
+- `chain(fns[, options)`,
+- _(since 2.2.0)_ `make(fns[, options)`,
+- _(since 2.2.0)_ `convertToTransform(fn)`,
+- _(since 2.2.0)_ `sanitize(value, stream)`
 
 All of them are documented below.
 
 Additionally, the following properties are imported from [defs](./V2:-defs) module:
 
-* *(since 2.2.0)* `none`,
-* *(since 2.1.0)* `final(value)`,
-* *(since 2.2.0)* `isFinal(value)`,
-* *(since 2.2.0)* `getFinalValue(value)`,
-* *(since 2.1.0)* `many(array)`.
-* *(since 2.2.0)* `isMany(value)`,
-* *(since 2.2.0)* `getManyValues(value)`
+- _(since 2.2.0)_ `none`,
+- _(since 2.1.0)_ `final(value)`,
+- _(since 2.2.0)_ `isFinal(value)`,
+- _(since 2.2.0)_ `getFinalValue(value)`,
+- _(since 2.1.0)_ `many(array)`.
+- _(since 2.2.0)_ `isMany(value)`,
+- _(since 2.2.0)_ `getManyValues(value)`
 
 While the module itself was added in 2.2.0, `final()` and `many()` were defined in `Chain` directly. Presently all these properties are documented in [defs](./V2:-defs).
 
 ## `chain(fns[, options)`
- 
+
 `chain(fns[, options)` is a helper factory function, which has the same arguments as the constructor and returns a `Chain` instance.
 
 ```js
 const {chain} = require('stream-chain');
 
 // simple
-dataSource
-  .pipe(chain([x => x * x, x => [x - 1, x, x + 1]]));
+dataSource.pipe(chain([x => x * x, x => [x - 1, x, x + 1]]));
 
 // all inclusive
 chain([
@@ -224,20 +221,20 @@ chain([
   x => [x - 1, x, x + 1],
   zlib.createGzip(),
   fs.createWriteStream('output.txt.gz')
-])
+]);
 ```
 
 ### `chain.Constructor`
 
-*(since 2.2.0)* It is an alias to `Chain`. Useful for metaprogramming.
+_(since 2.2.0)_ It is an alias to `Chain`. Useful for metaprogramming.
 
 ## `make(fns[, options)`
 
-*(since 2.2.0)* `make()` is an alias of `chain(fns[, options)`. Useful for metaprogramming.
+_(since 2.2.0)_ `make()` is an alias of `chain(fns[, options)`. Useful for metaprogramming.
 
 ## `convertToTransform(fn)`
 
-*(since 2.2.0)* It is a helper function to wrap a function or an array of functions in a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream.
+_(since 2.2.0)_ It is a helper function to wrap a function or an array of functions in a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream.
 
 The returned value is a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) or `null` for empty arrays and no-function objects.
 
@@ -245,18 +242,15 @@ The returned value is a [Transform](https://nodejs.org/api/stream.html#stream_du
 const {convertToTransform} = require('stream-chain');
 
 const getValueStream = convertToTransform(x => x.value);
-const mathStream = convertToTransform([
-  x => x * x,
-  x => 2 * x + 1
-]);
+const mathStream = convertToTransform([x => x * x, x => 2 * x + 1]);
 
 pipeline.pipe(getValueStream).pipe(mathStream).pipe(output);
 ```
 
 ## `sanitize(value, stream)`
 
-*(since 2.2.0)* It is a procedure, which puts a value into a stream using the standard API: [push()](https://nodejs.org/api/stream.html#stream_readable_push_chunk_encoding). It extracts final and multiple values and pushes them to a stream skipping `undefined`, `null`, and `Chain.none` values. This way `sanitize()` can push to the stream from 0 to many values.
+_(since 2.2.0)_ It is a procedure, which puts a value into a stream using the standard API: [push()](https://nodejs.org/api/stream.html#stream_readable_push_chunk_encoding). It extracts final and multiple values and pushes them to a stream skipping `undefined`, `null`, and `Chain.none` values. This way `sanitize()` can push to the stream from 0 to many values.
 
 Presently it interprets arrays as a wrapper for multiple values (the deprecated functionality).
 
-Node streams assign a special meaning to `undefined` and `null`, so these values cannot possibly go the streaming infrastructure and cannot be used unwrapped. Yet they are perfectly legal inside [comp()](./V2:-comp()) pipes.
+Node streams assign a special meaning to `undefined` and `null`, so these values cannot possibly go the streaming infrastructure and cannot be used unwrapped. Yet they are perfectly legal inside [comp()](<./V2:-comp()>) pipes.

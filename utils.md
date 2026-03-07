@@ -2,23 +2,23 @@
 
 `utils` is a collection of useful utilities:
 
-* Slicing:
-  * [skip()](#utilsskipjs)
-  * [skipWhile()](#utilsskipwhilejs)
-  * [take()](#utilstakejs)
-  * [takeWhile()](#utilstakewhilejs)
-  * [takeWithSkip()](#utilstakewithskipjs)
-* Folding AKA reducing:
-  * [fold()](#utilsfoldjs)
-  * [reduce()](#utilsreducejs)
-  * [reduceStream()](#utilsreducestreamjs)
-  * [scan()](#utilsscanjs)
-* Adapting:
-  * [readableFrom()](#utilsreadablefromjs)
-* Stream helpers:
-  * [fixUtf8Stream()](#utilsfixutf8streamjs)
-  * [lines()](#utilslinesjs)
-  * [batch()](#utilsbatchjs)
+- Slicing:
+  - [skip()](#utilsskipjs)
+  - [skipWhile()](#utilsskipwhilejs)
+  - [take()](#utilstakejs)
+  - [takeWhile()](#utilstakewhilejs)
+  - [takeWithSkip()](#utilstakewithskipjs)
+- Folding AKA reducing:
+  - [fold()](#utilsfoldjs)
+  - [reduce()](#utilsreducejs)
+  - [reduceStream()](#utilsreducestreamjs)
+  - [scan()](#utilsscanjs)
+- Adapting:
+  - [readableFrom()](#utilsreadablefromjs)
+- Stream helpers:
+  - [fixUtf8Stream()](#utilsfixutf8streamjs)
+  - [lines()](#utilslinesjs)
+  - [batch()](#utilsbatchjs)
 
 # Slicing
 
@@ -64,7 +64,9 @@ use `stop` as the `finalValue`.
 import take from 'stream-json/utils/take.js';
 
 chain([
-  function* () { for (let i = 0;; ++i) yield i; },
+  function* () {
+    for (let i = 0; ; ++i) yield i;
+  },
   take(5, stop) // take 5 items and stop the stream
 ]);
 ```
@@ -82,7 +84,9 @@ If you want to stop a stream early, use `stop` as the `finalValue`.
 import takeWhile from 'stream-json/utils/takeWhile.js';
 
 chain([
-  function* () { for (let i = 0;; ++i) yield i; },
+  function* () {
+    for (let i = 0; ; ++i) yield i;
+  },
   x => x * x,
   takeWhile(item => item < 55, stop) // take items less than 55 and stop the stream
 ]);
@@ -98,7 +102,9 @@ chain([
 import takeWithSkip from 'stream-json/utils/takeWithSkip.js';
 
 chain([
-  function* () { for (let i = 0;; ++i) yield i; },
+  function* () {
+    for (let i = 0; ; ++i) yield i;
+  },
   takeWithSkip(5, 2, stop) // skip 2 items, take 5 items
 ]);
 ```
@@ -116,7 +122,9 @@ the accumulator and the current item. The accumulator is the result of the previ
 import fold from 'stream-json/utils/fold.js';
 
 chain([
-  function* () { for (let i = 0; i < 4; ++i) yield i; },
+  function* () {
+    for (let i = 0; i < 4; ++i) yield i;
+  },
   fold((acc, item) => acc + item, 0)
 ]);
 // produces: 6
@@ -132,11 +140,11 @@ chain([
 a [Writable](https://nodejs.org/api/stream.html#class-streamwritable) stream.
 The function supports two signatures:
 
-* `reduceStream(fn, initialValue)` &mdash; this signature corresponds to `reduce()` above.
-* `reduceStream(options)` &mdash; `options` is an object used to initialize [Writable](https://nodejs.org/api/stream.html#new-streamwritableoptions) with the following custom options:
-  * `objectMode` is set to `true` by default.
-  * `initial` is an initial value of an accumulator. Default: `0`.
-  * `reducer` is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: `(acc, value) => value`.
+- `reduceStream(fn, initialValue)` &mdash; this signature corresponds to `reduce()` above.
+- `reduceStream(options)` &mdash; `options` is an object used to initialize [Writable](https://nodejs.org/api/stream.html#new-streamwritableoptions) with the following custom options:
+  - `objectMode` is set to `true` by default.
+  - `initial` is an initial value of an accumulator. Default: `0`.
+  - `reducer` is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: `(acc, value) => value`.
 
 `reducer` is called in the context of the created stream. It takes two arguments:
 the current accumulator value and the current item.
@@ -151,7 +159,9 @@ import reduceStream from 'stream-json/utils/reduceStream.js';
 const r = reduceStream((acc, x) => acc + x, 0);
 
 chain([
-  function* () { for (let i = 0; i < 4; ++i) yield i; },
+  function* () {
+    for (let i = 0; i < 4; ++i) yield i;
+  },
   r
 ]);
 
@@ -170,7 +180,9 @@ the current item. `fn` can be an asynchronous function.
 import scan from 'stream-json/utils/scan.js';
 
 chain([
-  function* () { for (let i = 0; i < 4; ++i) yield i; },
+  function* () {
+    for (let i = 0; i < 4; ++i) yield i;
+  },
   scan((acc, item) => acc + item, 0) // produces: 0, 1, 3, 6
 ]);
 ```
@@ -183,8 +195,8 @@ chain([
 
 `options` is an object used to initialize [Readable](https://nodejs.org/api/stream.html#new-streamreadableoptions) with the following custom options:
 
-* `objectMode` is set to `true` by default.
-* `iterable` is an iterable/iterator, which will be a source of items.
+- `objectMode` is set to `true` by default.
+- `iterable` is an iterable/iterator, which will be a source of items.
 
 ```js
 // const readableFrom = require('stream-json/utils/readableFrom.js');
@@ -216,7 +228,7 @@ module for more details.
 import fixUtf8Stream from 'stream-json/utils/fixUtf8Stream.js';
 
 chain([
-  fixUtf8Stream(),
+  fixUtf8Stream()
   // ...
 ]);
 ```
@@ -230,7 +242,7 @@ chain([
 import lines from 'stream-json/utils/lines.js';
 
 chain([
-  lines(),
+  lines()
   // ...
 ]);
 ```
@@ -245,7 +257,9 @@ smaller than `size`.
 import batch from 'stream-json/utils/batch.js';
 
 chain([
-  function* () { for (let i = 0; i < 10; ++i) yield i; },
+  function* () {
+    for (let i = 0; i < 10; ++i) yield i;
+  },
   batch(3) // produces: [0, 1, 2], [3, 4, 5], [6, 7, 8], [9]
 ]);
 ```

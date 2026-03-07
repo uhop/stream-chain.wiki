@@ -1,23 +1,24 @@
-*(Since 2.2.0)*
+_(Since 2.2.0)_
 
-`scan()` takes and combines them using a reduce function supplied by a user passing through the latest (running) value of an accumulator unlike [fold()](./V2:-utils:-fold()), which passes it through only once when a stream ends.
+`scan()` takes and combines them using a reduce function supplied by a user passing through the latest (running) value of an accumulator unlike [fold()](<./V2:-utils:-fold()>), which passes it through only once when a stream ends.
 
 It is returned by `require('stream-chain/utils/scan')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).
 
-Check out its sister utilities: [fold()](./V2:-utils:-fold()) and [Reduce](./V2:-utils:-Reduce). API-wise it is a twin of [fold()](./V2:-utils:-fold()).
+Check out its sister utilities: [fold()](<./V2:-utils:-fold()>) and [Reduce](./V2:-utils:-Reduce). API-wise it is a twin of [fold()](<./V2:-utils:-fold()>).
 
 # Factory function: `scan(options, initial)`
 
 It takes one or two arguments and returns a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
 
 `options` can be one of these:
-  * an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
-    * `readableObjectMode ` and `writableObjectMode` are always set to `true.
-    * The following custom options are recognized:
-      * *(optional)* `reducer` is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: `(acc, value) => value`.
-      * *(optional)* `initial` is an initial value of an accumulator. Default: `0`.
-      * While both custom options above are marked as "optional" in reality they are rarely left to be defaults.
-  * Otherwise, it is assumed to be a function, same as `reducer` described above.
+
+- an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
+  - `readableObjectMode ` and `writableObjectMode` are always set to `true.
+  - The following custom options are recognized:
+    - _(optional)_ `reducer` is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: `(acc, value) => value`.
+    - _(optional)_ `initial` is an initial value of an accumulator. Default: `0`.
+    - While both custom options above are marked as "optional" in reality they are rarely left to be defaults.
+- Otherwise, it is assumed to be a function, same as `reducer` described above.
 
 The second argument `initial` is used only if `options` is a function. Otherwise, it is ignored. When used it is the `initial` described above.
 

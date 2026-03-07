@@ -1,10 +1,10 @@
-*(Since 2.2.0)*
+_(Since 2.2.0)_
 
 `comp()` chains functions provided as arguments and wraps the result in a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream. Functions in a list are efficiently wired together without using streams making the whole construct more performant.
 
-The current version of `comp()` is based on [asFun()](./V2:-utils:-asFun()).
+The current version of `comp()` is based on [asFun()](<./V2:-utils:-asFun()>).
 
-The better alternative to `comp()` is [gen()](./V2:-utils:-gen()). Please consider using it if you target Node 10 and up. In general, both `gen()` and `comp()` are designed to be drop-in replacements of each other.
+The better alternative to `comp()` is [gen()](<./V2:-utils:-gen()>). Please consider using it if you target Node 10 and up. In general, both `gen()` and `comp()` are designed to be drop-in replacements of each other.
 
 # Factory function: `comp(...fns)`
 
@@ -12,9 +12,9 @@ This function takes functions (including asynchronous functions, generators, and
 
 Special values described in [Chain](./V2:-Chain) are recognized:
 
-* [none](./V2:-Chain#none)
-* [final(value)](./V2:-Chain#finalvalue)
-* [many(array)](./V2:-Chain#manyarray)
+- [none](./V2:-Chain#none)
+- [final(value)](./V2:-Chain#finalvalue)
+- [many(array)](./V2:-Chain#manyarray)
 
 The final value will be sanitized according to rules defined in [Chain.sanitize()](./V2:-Chain#sanitizevalue-stream).
 
@@ -30,8 +30,8 @@ const pipeline1 = chain([
   comp(
     x => x * x,
     x => x + 1,
-    x => x % 2 ? none : x
-  ),
+    x => (x % 2 ? none : x)
+  )
   // ... the rest of the pipeline
 ]);
 // input:  1, 2, 3, 4, 5
@@ -41,7 +41,7 @@ const pipeline1 = chain([
 const pipeline2 = chain([
   x => x * x,
   x => x + 1,
-  x => x % 2 ? none : x,
+  x => (x % 2 ? none : x)
   // ... the rest of the pipeline
 ]);
 // input:  1, 2, 3, 4, 5
@@ -61,14 +61,12 @@ const family = chain([
     },
     person => {
       // construct a full legal name:
-      person.legalName = [
-        person.firstName,
-        person.middleName,
-        person.lastName
-      ].filter(name => name).join(' ');
+      person.legalName = [person.firstName, person.middleName, person.lastName]
+        .filter(name => name)
+        .join(' ');
       return person;
     },
-    async function*(person) {
+    async function* (person) {
       yield person;
       // asynchronously retrieve parents
       if (person.father) {

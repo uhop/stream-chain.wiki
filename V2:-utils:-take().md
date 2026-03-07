@@ -1,4 +1,4 @@
-*(Since 2.2.0)*
+_(Since 2.2.0)_
 
 `take()` takes a given number of items from a stream optionally skipping some elements before that. It is returned by `require('stream-chain/utils/take')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).
 
@@ -7,12 +7,13 @@
 It takes `options` and returns a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
 
 `options` can be one of these:
-  * an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
-    * `readableObjectMode ` and `writableObjectMode` are always set to `true.
-    * The following custom options are recognized:
-      * *(optional)* `n` is a positive integer indicating how many items to take. Default: `1`.
-      * *(optional)* `skip` is a non-negative integer indicating how many items to skip from the beginning before starting to take. Default: `0`.
-  * Otherwise it is assumed to be a positive integer, same as `n` described above.
+
+- an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
+  - `readableObjectMode ` and `writableObjectMode` are always set to `true.
+  - The following custom options are recognized:
+    - _(optional)_ `n` is a positive integer indicating how many items to take. Default: `1`.
+    - _(optional)_ `skip` is a non-negative integer indicating how many items to skip from the beginning before starting to take. Default: `0`.
+- Otherwise it is assumed to be a positive integer, same as `n` described above.
 
 ## Static property: `take.Constructor`
 

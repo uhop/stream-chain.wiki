@@ -8,31 +8,31 @@ Many details about this package can be discovered by looking at test files locat
 
 The function accepts the following arguments:
 
-* `fns` is an array. Its items can be one of:
-  * A function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
-  * [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
-  * [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream.
-  * The very first stream can be [Readable](https://nodejs.org/api/stream.html#stream_class_stream_readable).
-  * The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
-  * An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim.
-  * All falsy values are simply ignored.
-  * *(Since 3.1.0)* A web stream object. It is adapted to a corresponding Node stream:
-    * `ReadableStream` &rArr; `Readable` (for the very first stream).
-    * `WritableStream` &rArr; `Writable` (for the very last stream).
-    * `{readable, writable}` pair &rArr; `Duplex`.
-    * Notes:
-      * As of 8/24/2024 Node's support for web streams is still mostly experimental.
-      * The `fromWeb()` functions are used to adapt web streams to Node streams with the `{objectMode: true}` option. If you want to specify something different, you can use the `fromWeb()` functions directly.
-  * *Notes on how different values are handled can be found below.*
-* `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
-  * If `options` is not specified, or falsy, it is assumed to be an empty object.
-  * If it doesn't specify `writableObjectMode` it is assumed to be `true`.
-  * If it doesn't specify `readableObjectMode` it is assumed to be `true`.
-  * Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
-    * Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
-  * Additionally the following custom properties are recognized:
-    * `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate steam.
-    * `skipEvents` is an optional boolean flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
+- `fns` is an array. Its items can be one of:
+  - A function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions.
+  - [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
+  - [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream.
+  - The very first stream can be [Readable](https://nodejs.org/api/stream.html#stream_class_stream_readable).
+  - The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
+  - An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim.
+  - All falsy values are simply ignored.
+  - _(Since 3.1.0)_ A web stream object. It is adapted to a corresponding Node stream:
+    - `ReadableStream` &rArr; `Readable` (for the very first stream).
+    - `WritableStream` &rArr; `Writable` (for the very last stream).
+    - `{readable, writable}` pair &rArr; `Duplex`.
+    - Notes:
+      - As of 8/24/2024 Node's support for web streams is still mostly experimental.
+      - The `fromWeb()` functions are used to adapt web streams to Node streams with the `{objectMode: true}` option. If you want to specify something different, you can use the `fromWeb()` functions directly.
+  - _Notes on how different values are handled can be found below._
+- `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
+  - If `options` is not specified, or falsy, it is assumed to be an empty object.
+  - If it doesn't specify `writableObjectMode` it is assumed to be `true`.
+  - If it doesn't specify `readableObjectMode` it is assumed to be `true`.
+  - Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
+    - Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
+  - Additionally the following custom properties are recognized:
+    - `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate steam.
+    - `skipEvents` is an optional boolean flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
 
 A resulting instance can be used to attach handlers for stream events.
 
@@ -51,12 +51,12 @@ dataSource.pipe(pipeline);
 
 Streams are used as is.
 
-*(Since 3.1.0)* A web stream object can be used as a regular Node stream. It will be adapted automatically
+_(Since 3.1.0)_ A web stream object can be used as a regular Node stream. It will be adapted automatically
 to a corresponding Node stream with the `{objectMode: true}` option.
 
 ### Grouped functions
 
-Functions can be grouped directly or indirectly (see `options.noGrouping` above) using [gen()](./gen()). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results.
+Functions can be grouped directly or indirectly (see `options.noGrouping` above) using [gen()](<./gen()>). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results.
 
 `chain()` can extract grouped functions and re-group them for efficiency. Users can create
 custom pipelines and do not pay the price of the grouping.
@@ -114,7 +114,7 @@ Any other value is passed to the next function in the chain unchanged.
 
 ## TS-specific: `chainUnchecked<W, R>(fns[, options])`
 
-*Since 3.4.0*
+_Since 3.4.0_
 
 In the JS land it is an alias of `chain()`. In the TS land it is a version of `chain()`
 that does not check the `fns` parameter type. If you want to specify input and output types,
@@ -163,18 +163,13 @@ const pipeline = chain([
     }
   })
 ]);
-dataSource
-  .pipe(pipeline)
-  .pipe(zlib.createGzip())
-  .pipe(fs.createWriteStream('output.txt.gz'));
+dataSource.pipe(pipeline).pipe(zlib.createGzip()).pipe(fs.createWriteStream('output.txt.gz'));
 ```
 
 But in some cases `input` and `output` provide better control over how a data processing pipeline should be organized:
 
 ```js
-pipeline.output
-  .pipe(zlib.createGzip())
-  .pipe(fs.createWriteStream('output.txt.gz'));
+pipeline.output.pipe(zlib.createGzip()).pipe(fs.createWriteStream('output.txt.gz'));
 dataSource.pipe(pipeline.input);
 ```
 
@@ -186,16 +181,16 @@ Please select what style you want to use, and never mix them together with the s
 
 For convenience of users, the module defines static properties on `chain` imported from other modules:
 
-* `gen(...fns)` from [gen](./gen) module.
-* `asStream(fn)` from [asStream](./asStream) module.
-* Multiple imports from [defs](./defs) module:
-  * Symbols: `none`, `stop`, `finalSymbol`, `manySymbol`, `flushSymbol`, `fListSymbol`.
-  * Errors: `Stop`.
-  * Makers of return values: `finalValue(value)`, `many(values)`.
-  * Testers: `isFinalValue(value)`, `isMany(value)`, `isFlushable(value)`, `isFunctionList(value)`.
-  * Getters: `getFinalValue(value)`, `getManyValues(value)`, `getFunctionList(value)`.
-  * Setters: `flushable(value, final)`, `setFunctionList(value, fns)`.
-  * *(Since 3.4.0)* `Many`-related helpers: `toMany(value)`, `normalizeMany(value)`,
+- `gen(...fns)` from [gen](./gen) module.
+- `asStream(fn)` from [asStream](./asStream) module.
+- Multiple imports from [defs](./defs) module:
+  - Symbols: `none`, `stop`, `finalSymbol`, `manySymbol`, `flushSymbol`, `fListSymbol`.
+  - Errors: `Stop`.
+  - Makers of return values: `finalValue(value)`, `many(values)`.
+  - Testers: `isFinalValue(value)`, `isMany(value)`, `isFlushable(value)`, `isFunctionList(value)`.
+  - Getters: `getFinalValue(value)`, `getManyValues(value)`, `getFunctionList(value)`.
+  - Setters: `flushable(value, final)`, `setFunctionList(value, fns)`.
+  - _(Since 3.4.0)_ `Many`-related helpers: `toMany(value)`, `normalizeMany(value)`,
     `combineMany(value1, value2)`, `combineManyMut(value1, value2)`.
 
 See corresponding modules for details.
@@ -204,8 +199,8 @@ See corresponding modules for details.
 
 This is a helper function. It takes a function or an iterable object and returns a function:
 
-* If it is a function, it returns the function.
-* If it is an asynchronously iterable object, it returns a function that returns an asynchronous iterator.
-* If it is an iterable object, it returns a function that returns an iterator.
+- If it is a function, it returns the function.
+- If it is an asynchronously iterable object, it returns a function that returns an asynchronous iterator.
+- If it is an iterable object, it returns a function that returns an iterator.
 
 The returned iterator function is bound to its object.

@@ -1,7 +1,7 @@
 <!-- markdownlint-disable first-line-heading no-emphasis-as-heading -->
 
 `defs` is a module, which defines all special constants and convenience methods
-used in [chain()](./chain()).
+used in [chain()](<./chain()>).
 
 Its properties are mixed in or otherwise duplicated and re-exported in other modules
 like `chain()`.
@@ -28,12 +28,7 @@ import chain from 'stream-chain';
 import {none} from 'stream-chain/defs.js';
 
 // a filter
-dataSource
-  .pipe(chain([
-    x => x * x,
-    x => x % 2 == 0 ? none : x,
-    x => 2 * x + 1
-  ]));
+dataSource.pipe(chain([x => x * x, x => (x % 2 == 0 ? none : x), x => 2 * x + 1]));
 // skips even values
 
 // if dataSource produces: 1, 2, 3
@@ -100,12 +95,15 @@ It returns a special value, which terminates the chain and uses the passed value
 import chain from 'stream-chain';
 import {finalValue} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([[
-    x => x * x,
-    x => finalValue(x),
-    x => 2 * x + 1 // will be skipped
-  ]]));
+dataSource.pipe(
+  chain([
+    [
+      x => x * x,
+      x => finalValue(x),
+      x => 2 * x + 1 // will be skipped
+    ]
+  ])
+);
 
 // if dataSource produces: 1, 2, 3
 // then the result will be: 1, 4, 9
@@ -122,8 +120,8 @@ dataSource
 import chain from 'stream-chain';
 import {finalValue, isFinalValue} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([
+dataSource.pipe(
+  chain([
     x => {
       let result = finalValue(x);
       // ...
@@ -133,9 +131,10 @@ dataSource
         // do something else
       }
       // ...
-    },
+    }
     // the rest of pipeline
-  ]));
+  ])
+);
 ```
 
 ## `getFinalValue(value)`
@@ -149,8 +148,8 @@ dataSource
 import chain from 'stream-chain';
 import {finalValue, isFinalValue, getFinalValue} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([
+dataSource.pipe(
+  chain([
     x => {
       let result = finalValue(42);
       // ...
@@ -163,9 +162,10 @@ dataSource
         // do something else
       }
       // ...
-    },
+    }
     // the rest of pipeline
-  ]));
+  ])
+);
 ```
 
 # Many values
@@ -201,8 +201,7 @@ This is a helper factory function, which is used to wrap arrays to be interprete
 import chain from 'stream-chain';
 import {many} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([x => many([x, x + 1, x + 2])]));
+dataSource.pipe(chain([x => many([x, x + 1, x + 2])]));
 
 // if dataSource produces: 1, 5
 // then the result will be: 1, 2, 3, 5, 6, 7
@@ -219,8 +218,8 @@ dataSource
 import chain from 'stream-chain';
 import {many, isMany} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([
+dataSource.pipe(
+  chain([
     x => {
       let result = many([x, x + 1]);
       // ...
@@ -230,9 +229,10 @@ dataSource
         // do something else
       }
       // ...
-    },
+    }
     // the rest of pipeline
-  ]));
+  ])
+);
 ```
 
 ## `getManyValues(value)`
@@ -246,8 +246,8 @@ dataSource
 import chain from 'stream-chain';
 import {many, isMany, getManyValues} from 'stream-chain/defs.js';
 
-dataSource
-  .pipe(chain([
+dataSource.pipe(
+  chain([
     x => {
       let result = many([1, 42, 99]);
       // ...
@@ -260,14 +260,15 @@ dataSource
         // do something else
       }
       // ...
-    },
+    }
     // the rest of pipeline
-  ]));
+  ])
+);
 ```
 
 ## `toMany(value)`
 
-*Since 3.4.0*
+_Since 3.4.0_
 
 `toMany(value)` is a companion to `many()`. It converts a single value to a multiple value.
 
@@ -277,8 +278,8 @@ dataSource
 
 import {none, toMany} from 'stream-chain/defs.js';
 
-toMany(none);            // => many([])
-toMany(42);              // => many([42])
+toMany(none); // => many([])
+toMany(42); // => many([42])
 toMany(many([1, 2, 3])); // => many([1, 2, 3])
 ```
 
@@ -286,7 +287,7 @@ toMany(many([1, 2, 3])); // => many([1, 2, 3])
 
 ## `normalizeMany(value)`
 
-*Since 3.4.0*
+_Since 3.4.0_
 
 `normalizeMany(value)` is a companion to `many()`. It converts a multiple value to a single value, if possible:
 
@@ -296,8 +297,8 @@ toMany(many([1, 2, 3])); // => many([1, 2, 3])
 
 import {many, normalizeMany} from 'stream-chain/defs.js';
 
-normalizeMany(many([]));        // => none
-normalizeMany(many([1]));       // => 1
+normalizeMany(many([])); // => none
+normalizeMany(many([1])); // => 1
 normalizeMany(many([1, 2, 3])); // => many([1, 2, 3])
 ```
 
@@ -306,7 +307,7 @@ with a single value, it returns that value. Otherwise, it returns the original v
 
 ## `combineMany(value1, value2)`
 
-*Since 3.4.0*
+_Since 3.4.0_
 
 `combineMany(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
 all values from both arguments:
@@ -317,14 +318,14 @@ all values from both arguments:
 
 import {many, combineMany} from 'stream-chain/defs.js';
 
-combineMany(none, none);            // => many([])
-combineMany(none, 2);               // => many([2])
-combineMany(1, none);               // => many([1])
-combineMany(none, many([]));        // => many([])
-combineMany(1, many([]));           // => many([1])
+combineMany(none, none); // => many([])
+combineMany(none, 2); // => many([2])
+combineMany(1, none); // => many([1])
+combineMany(none, many([])); // => many([])
+combineMany(1, many([])); // => many([1])
 combineMany(none, many([1, 2, 3])); // => many([1, 2, 3])
-combineMany(0, many([1, 2, 3]));    // => many([0, 1, 2, 3])
-combineMany(many([1]), many([2]));  // => many([1, 2])
+combineMany(0, many([1, 2, 3])); // => many([0, 1, 2, 3])
+combineMany(many([1]), many([2])); // => many([1, 2])
 ```
 
 `combineMany()` returns a new `Many` value. Arguments are unchanged. Values are concatenated
@@ -332,7 +333,7 @@ in the order they are provided: `value1` followed by `value2`.
 
 ## `combineManyMut(value1, value2)`
 
-*Since 3.4.0*
+_Since 3.4.0_
 
 `combineManyMut(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
 all values from both arguments. This function is like `combineMany()`, but it can mutate
@@ -376,8 +377,8 @@ const flushSymbol = Symbol.for('object-stream.flush');
 
 This function marks a function as being flushable. Its arguments are:
 
-* `fn` is the function to be marked as flushable.
-* `final` is an optional function that will be called when the end of the stream is reached with no arguments. Otherwise, `fn` will be called with a single argument `none` (see above). Defaults to `null`.
+- `fn` is the function to be marked as flushable.
+- `final` is an optional function that will be called when the end of the stream is reached with no arguments. Otherwise, `fn` will be called with a single argument `none` (see above). Defaults to `null`.
 
 It returns the augmented/modified function.
 
@@ -390,8 +391,8 @@ import {none, flushable} from 'stream-chain/defs.js';
 
 let acc = 0;
 
-dataSource
-  .pipe(chain([
+dataSource.pipe(
+  chain([
     flushable(x => {
       if (x === none) {
         return acc; // return the accumulated value
@@ -399,7 +400,8 @@ dataSource
       acc += x;
       return none; // produce no result
     })
-  ]));
+  ])
+);
 // if dataSource produces: 1, 2, 3
 // then the result will be: 6
 ```
@@ -452,8 +454,8 @@ const fListSymbol = Symbol.for('object-stream.fList');
 
 This function marks a value as being derived from a function list. Its arguments are:
 
-* `value` is the value to be marked, usually a function.
-* `fns` is an array of functions.
+- `value` is the value to be marked, usually a function.
+- `fns` is an array of functions.
 
 It returns the augmented/modified value.
 
@@ -479,14 +481,26 @@ Example:
 import {gen, clearFunctionList} from 'stream-chain';
 
 // treated as a wrapper, the functions will be inlined
-const p1 = gen(x => x + 1, x => x * x);
+const p1 = gen(
+  x => x + 1,
+  x => x * x
+);
 
 // treated as an opaque function
-const p2 = clearFunctionList(gen(x => x + 1, x => x * x));
+const p2 = clearFunctionList(
+  gen(
+    x => x + 1,
+    x => x * x
+  )
+);
 
 const c1 = gen(p1, p2);
 // effectively the same as:
-const c2 = gen(x => x + 1, x => x * x, p2);
+const c2 = gen(
+  x => x + 1,
+  x => x * x,
+  p2
+);
 ```
 
 # Exceptions

@@ -1,12 +1,12 @@
 Just examples. Think about how you would do them without `stream-chain`.
 
-* [Simple pipeline](#simple-pipeline)
-* [Using asynchronous generators](#using-asynchronous-generators)
-* [Combined functions](#combined-functions)
-* [Create `Transform` out of functions](#create-transform-out-of-functions)
-* [Slicing streams](#slicing-streams)
-* [Folding](#folding)
-* [Combined functions on steroids!](#combined-functions-on-steroids)
+- [Simple pipeline](#simple-pipeline)
+- [Using asynchronous generators](#using-asynchronous-generators)
+- [Combined functions](#combined-functions)
+- [Create `Transform` out of functions](#create-transform-out-of-functions)
+- [Slicing streams](#slicing-streams)
+- [Folding](#folding)
+- [Combined functions on steroids!](#combined-functions-on-steroids)
 
 # Simple pipeline
 
@@ -32,7 +32,7 @@ const chain = new Chain([
     }
   },
   // filters out even values
-  x => x % 2 ? x : null,
+  x => (x % 2 ? x : null),
   // uses an arbitrary transform stream
   new Transform({
     writableObjectMode: true,
@@ -56,7 +56,7 @@ dataSource.pipe(chain).pipe(fs.createWriteStream('output.txt.gz'));
 const {chain} = require('stream-chain');
 
 const family = chain([
-  async function*(person) {
+  async function* (person) {
     yield person;
     // asynchronously retrieve parents
     if (person.father) {
@@ -96,10 +96,7 @@ const lessEfficient = chain([
 ]);
 
 const moreEfficient = chain([
-  [
-    x => x * x,
-    x => 2 * x
-  ]
+  [x => x * x, x => 2 * x]
   // ... more stages
 ]);
 
@@ -133,11 +130,7 @@ Returning `Chain.none` terminates the pipeline. In the example below, it is used
 const {chain, none, final} = require('stream-chain');
 
 const pipeline = chain([
-  [
-    x => x % 2 ? x : none,
-    x => x * x,
-    x => 2 * x
-  ]
+  [x => (x % 2 ? x : none), x => x * x, x => 2 * x]
   // ... more stages
 ]);
 
@@ -153,11 +146,7 @@ Wrapping value in `final()` terminates a pipeline and uses the value as the fina
 const {chain, none, final} = require('stream-chain');
 
 const pipeline = chain([
-  [
-    x => x * x,
-    x => x % 2 ? final(x) : x,
-    x => 2 * x
-  ]
+  [x => x * x, x => (x % 2 ? final(x) : x), x => 2 * x]
   // ... more stages
 ]);
 
@@ -182,10 +171,7 @@ const stream = convertToTransform(x => x + 1);
 ```js
 const {convertToTransform} = require('stream-chain');
 
-const stream = convertToTransform([
-  x => x * x,
-  x => 2 * x
-]);
+const stream = convertToTransform([x => x * x, x => 2 * x]);
 ```
 
 # Slicing streams
@@ -338,7 +324,7 @@ const {comp} = require('stream-chain/utils/comp');
 
 const pipeline = chain([
   comp(
-    function*(x) {
+    function* (x) {
       yield x;
       yield 10 * x;
     },
@@ -399,5 +385,4 @@ const pipeline = chain([
 doubler(42)
   .then(value => console.log(value))
   .catch(error => console.error(error));
-
 ```

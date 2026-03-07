@@ -3,7 +3,7 @@
 `gen()` creates a pipeline of functions that is wrapped as an asynchronous generator function.
 All types of functions are supported in the pipeline.
 
-In most cases you don't need to use it directly. It is used internally by the [chain()](./chain()) function.
+In most cases you don't need to use it directly. It is used internally by the [chain()](<./chain()>) function.
 
 The example of usage:
 
@@ -22,7 +22,7 @@ The function takes a variable number of functions and returns an asynchronous ge
 Instead of a function you can use an array &mdash; all arrays will be flattened and their elements
 will be included verbatim. All falsy values will be simply ignored.
 
-Functions can use any special values defined in [defs](./defs) (and re-exported in [chain()](./chain())).
+Functions can use any special values defined in [defs](./defs) (and re-exported in [chain()](<./chain()>)).
 
 If at least one function is "flushable" (see [flushable functions](./defs#flushable-functions)) then
 the generator function will be marked as flushable.
@@ -35,7 +35,9 @@ The resulting function will be marked as having a function list (see [function l
 import gen from 'stream-chain/gen.js';
 
 const chain = gen(
-  function* (n) { for (let i = 0; i < n; ++i) yield i; },
+  function* (n) {
+    for (let i = 0; i < n; ++i) yield i;
+  },
   x => x * x
 );
 for await (const i of chain(3)) {

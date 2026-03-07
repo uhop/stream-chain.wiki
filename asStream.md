@@ -5,7 +5,7 @@ asynchronous functions, generator functions, and asynchronous generator function
 The result can be used as a regular stream.
 
 In most cases you don't need to use it directly. It is used internally by
-[chain()](./chain()).
+[chain()](<./chain()>).
 
 The example of usage:
 
@@ -18,20 +18,20 @@ import asStream from 'stream-chain/asStream.js';
 
 The function accepts the following arguments:
 
-* `fn` &mdash; any function, generator function, or asynchronous function.
-* `options` &mdash; an optional object used as an argument for the `Duplex` constructor.
-  * See [Duplex](https://nodejs.org/api/stream.html#new-streamduplexoptions) for more details.
-  * If not specified `readableObjectMode` and `writableObjectMode` are set to `true`.
+- `fn` &mdash; any function, generator function, or asynchronous function.
+- `options` &mdash; an optional object used as an argument for the `Duplex` constructor.
+  - See [Duplex](https://nodejs.org/api/stream.html#new-streamduplexoptions) for more details.
+  - If not specified `readableObjectMode` and `writableObjectMode` are set to `true`.
 
 The function returns a `Duplex` stream, which wraps the `fn`.
 
-`fn` can use any special values defined in [defs](./defs) (and re-exported in [chain()](./chain())):
+`fn` can use any special values defined in [defs](./defs) (and re-exported in [chain()](<./chain()>)):
 
-* `none` &mdash; no value is produced.
-* `stop`, `Stop` &mdash; terminates the stream.
-* `many()` &mdash; multiple (or none) values are produced.
-* `finalValue()` &mdash; its payload is treated as a regular value.
-  * Native streams do not support this feature.
+- `none` &mdash; no value is produced.
+- `stop`, `Stop` &mdash; terminates the stream.
+- `many()` &mdash; multiple (or none) values are produced.
+- `finalValue()` &mdash; its payload is treated as a regular value.
+  - Native streams do not support this feature.
 
 ## Examples
 

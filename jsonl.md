@@ -7,7 +7,7 @@
 This module defines the parser function: `parser([reviver])`. It takes an optional `reviver` function as
 an argument and returns a function chain that parses [JSON Lines](https://jsonlines.org/) files.
 
-As of *3.3.0* `reviver` can be an object with two properties: `reviver` and `ignoreErrors`.
+As of _3.3.0_ `reviver` can be an object with two properties: `reviver` and `ignoreErrors`.
 The first one is the function defined above and the second one is a boolean. If `ignoreErrors` is
 truthy then all JSON parsing errors are ignored silently. It defaults to `false`.
 
@@ -43,12 +43,13 @@ an optional `options` object as an argument and returns a stream that parses
 to `false` and `readableObjectMode` to `true`. Additionally, it defines an optional `reviver`
 function (see `parser()` above).
 
-As of *3.3.0* it defines an optional property `ignoreErrors`. If it is truthy then all JSON
+As of _3.3.0_ it defines an optional property `ignoreErrors`. If it is truthy then all JSON
 parsing errors are ignored silently. It defaults to `false`.
 
 Effectively, it is `parser()` wrapped with `asStream()` with the proper default for stream object modes.
 
 <!-- markdownlint-disable-next-line no-duplicate-heading -->
+
 ## Examples
 
 ```js
@@ -79,17 +80,18 @@ an optional `options` object as an argument and returns a stream that stringifie
 It defaults `writableObjectMode` to `true` and `readableObjectMode` to `false`. Additionally,
 it defines the following optional properties to customize the output:
 
-* `replacer` &mdash; a function. It is used as a second argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
-* `space` &mdash; a number or a string. It is used as a third argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
-* `prefix` &mdash; a string. It is used as a text to be prepended to the output. Defaults to an empty string.
-* `suffix` &mdash; a string. It is used as a text to be appended to the output. Defaults to an empty string.
-* `separator` &mdash; a string. It is used as a separator between items in the output. Defaults to a newline.
-* `emptyValue` &mdash; a string. It is used as a text to be used when no values were present but the stream was closed. Defaults to `prefix + suffix`.
+- `replacer` &mdash; a function. It is used as a second argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+- `space` &mdash; a number or a string. It is used as a third argument to [JSON.stringify()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify).
+- `prefix` &mdash; a string. It is used as a text to be prepended to the output. Defaults to an empty string.
+- `suffix` &mdash; a string. It is used as a text to be appended to the output. Defaults to an empty string.
+- `separator` &mdash; a string. It is used as a separator between items in the output. Defaults to a newline.
+- `emptyValue` &mdash; a string. It is used as a text to be used when no values were present but the stream was closed. Defaults to `prefix + suffix`.
 
 **Warning:** specifying `prefix`, `suffix`, `separator`, or `emptyValue` may result in an output
 that is not valid JSON Lines.
 
 <!-- markdownlint-disable-next-line no-duplicate-heading -->
+
 ## Examples
 
 A simple JSONL output:

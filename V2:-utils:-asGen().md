@@ -1,6 +1,6 @@
-*(Since 2.2.0)* It is a utility to build pipelines from a list of functions (including asynchronous ones, generators, and asynchronous generators) bypassing the streaming framework and packaging it as an asynchronous generator function, which can work on Node 10 and up.
+_(Since 2.2.0)_ It is a utility to build pipelines from a list of functions (including asynchronous ones, generators, and asynchronous generators) bypassing the streaming framework and packaging it as an asynchronous generator function, which can work on Node 10 and up.
 
-If your target is Node 8 or in general yo don't want to deal with generators, you may consider [asFun()](./V2:-utils:-asFun()), which wraps everything in an asynchronous function.
+If your target is Node 8 or in general yo don't want to deal with generators, you may consider [asFun()](<./V2:-utils:-asFun()>), which wraps everything in an asynchronous function.
 
 # `asGen(...fns)`
 
@@ -32,19 +32,19 @@ for (const value of data) {
 
 The following static properties are available:
 
-* `next(value, fns, index)`
+- `next(value, fns, index)`
 
 All of them are documented below.
 
 Additionally, the following properties are imported from [defs](./V2:-defs) module:
 
-* `none`,
-* `final(value)`,
-* `isFinal(value)`,
-* `getFinalValue(value)`,
-* `many(array)`.
-* `isMany(value)`,
-* `getManyValues(value)`
+- `none`,
+- `final(value)`,
+- `isFinal(value)`,
+- `getFinalValue(value)`,
+- `many(array)`.
+- `isMany(value)`,
+- `getManyValues(value)`
 
 Presently all these properties are documented in [defs](./V2:-defs).
 
@@ -52,8 +52,8 @@ Presently all these properties are documented in [defs](./V2:-defs).
 
 This is the workhorse of the module. It takes the following arguments:
 
-* `value` &mdash; any suitable value for a processing.
-* `fns` &mdash; an array of functions to pass `value` through. It can be any functions including asynchronous ones, generators, or asynchronous generators.
-* `index` &mdash; a non-negative integer value, which serves an index in `fns` to start the processing from. Usually, it is used for recursive calls, while users start processing from `0`.
+- `value` &mdash; any suitable value for a processing.
+- `fns` &mdash; an array of functions to pass `value` through. It can be any functions including asynchronous ones, generators, or asynchronous generators.
+- `index` &mdash; a non-negative integer value, which serves an index in `fns` to start the processing from. Usually, it is used for recursive calls, while users start processing from `0`.
 
 `next()` returns an asynchronous generator function.

@@ -1,4 +1,4 @@
-*(Since 2.2.0)*
+_(Since 2.2.0)_
 
 `takeWhile()` takes items as long as a function returns a truthy value, then all items are ignored. It is returned by `require('stream-chain/utils/takeWhile')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).
 
@@ -7,11 +7,12 @@
 It takes `options` and returns a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream.
 
 `options` can be one of these:
-  * an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
-    * `readableObjectMode ` and `writableObjectMode` are always set to `true.
-    * The following custom options are recognized:
-      * *(optional)* `condition` is a function or an asynchronous function, which takes an item and returns a boolean. Default: `() => true`.
-  * Otherwise it is assumed to be a function, same as `condition` described above.
+
+- an object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_transform_options).
+  - `readableObjectMode ` and `writableObjectMode` are always set to `true.
+  - The following custom options are recognized:
+    - _(optional)_ `condition` is a function or an asynchronous function, which takes an item and returns a boolean. Default: `() => true`.
+- Otherwise it is assumed to be a function, same as `condition` described above.
 
 ## Static property: `takeWhile.Constructor`
 

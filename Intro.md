@@ -49,7 +49,7 @@ const pipeline = chain([
     }
   },
   // filters out even values
-  x => x % 2 ? x : null,
+  x => (x % 2 ? x : null),
   // uses an arbitrary transform stream
   new Transform({
     writableObjectMode: true,
@@ -73,7 +73,7 @@ dataSource.pipe(chain).pipe(fs.createWriteStream('output.txt.gz'));
 import chain from 'stream-chain';
 
 const family = chain([
-  async function*(person) {
+  async function* (person) {
     yield person;
     // asynchronously retrieve parents
     if (person.father) {
@@ -136,11 +136,7 @@ all even values.
 import chain, {none, finalValue} from 'stream-chain';
 
 const pipeline = chain([
-  [
-    x => x % 2 ? x : none,
-    x => x * x,
-    x => 2 * x
-  ]
+  [x => (x % 2 ? x : none), x => x * x, x => 2 * x]
   // ... more stages
 ]);
 
@@ -155,11 +151,7 @@ The example below does not double odd values.
 
 ```js
 const pipeline = chain([
-  [
-    x => x * x,
-    x => x % 2 ? finalValue(x) : x,
-    x => 2 * x
-  ]
+  [x => x * x, x => (x % 2 ? finalValue(x) : x), x => 2 * x]
   // ... more stages
 ]);
 
@@ -182,10 +174,12 @@ const stream = asStream(x => x + 1);
 ## Wrap and combine functions
 
 ```js
-const stream = asStream(gen(
-  x => x * x,
-  x => 2 * x
-));
+const stream = asStream(
+  gen(
+    x => x * x,
+    x => 2 * x
+  )
+);
 ```
 
 # Slicing streams

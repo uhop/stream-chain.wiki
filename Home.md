@@ -7,10 +7,10 @@
 [![Node.js CI][node-ci-img]][node-ci-url]
 [![NPM version][npm-img]][npm-url]
 
-[npm-img]:      https://img.shields.io/npm/v/stream-chain.svg
-[npm-url]:      https://npmjs.org/package/stream-chain
-[node-ci-img]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg
-[node-ci-url]:  https://github.com/uhop/stream-chain/actions/workflows/tests.yml
+[npm-img]: https://img.shields.io/npm/v/stream-chain.svg
+[npm-url]: https://npmjs.org/package/stream-chain
+[node-ci-img]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg
+[node-ci-url]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml
 
 # About
 
@@ -28,31 +28,31 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 # Documentation
 
-* [Intro by examples](./Intro) &mdash; see what it can do!
-* [chain()](./chain()) &mdash; the heart of the package (imported as `stream-chain`).
-* Transducers:
-  * [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions.
-  * [fun()](./fun) &mdash; creates an asynchronous function from a list of functions.
-* Adapters:
-  * [asStream()](./asStream) &mdash; converts a function into a transforming stream.
-* Various useful helpers:
-  * Slicing utilities:
-    * [take()](./utils#utilstakejs) &mdash; takes only a specified number of items from the stream.
-    * [takeWhile()](./utils#utilstakewhilejs) &mdash; takes items while a condition is true.
-    * [takeWithSkip()](./utils#utilstakewithskipjs) &mdash; skips, then takes a specified number of items.
-    * [skip()](./utils#utilsskipjs) &mdash; skips a specified number of items.
-    * [skipWhile()](./utils#utilsskipwhilejs) &mdash; skips items while a condition is true.
-  * Fold AKA reduce:
-    * [fold()](./utils#utilsfoldjs) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
-    * [reduce()](./utils#utilsreducejs) &mdash; an alias for [fold()](./utils#utilsfoldjs).
-    * [reduceStream()](./utils#utilsreducestreamjs) &mdash; accumulates items using a supplied reducer function. The current value of the accumulator is available as a property on the stream's instance.
-    * [scan()](./utils#utilsscanjs) &mdash; updates an accumulator with each item and passes the current value of the accumulator. It is a companion to [fold()](./utils#utilsfoldjs).
-  * Stream adapters:
-    * [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into
+- [Intro by examples](./Intro) &mdash; see what it can do!
+- [chain()](<./chain()>) &mdash; the heart of the package (imported as `stream-chain`).
+- Transducers:
+  - [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions.
+  - [fun()](./fun) &mdash; creates an asynchronous function from a list of functions.
+- Adapters:
+  - [asStream()](./asStream) &mdash; converts a function into a transforming stream.
+- Various useful helpers:
+  - Slicing utilities:
+    - [take()](./utils#utilstakejs) &mdash; takes only a specified number of items from the stream.
+    - [takeWhile()](./utils#utilstakewhilejs) &mdash; takes items while a condition is true.
+    - [takeWithSkip()](./utils#utilstakewithskipjs) &mdash; skips, then takes a specified number of items.
+    - [skip()](./utils#utilsskipjs) &mdash; skips a specified number of items.
+    - [skipWhile()](./utils#utilsskipwhilejs) &mdash; skips items while a condition is true.
+  - Fold AKA reduce:
+    - [fold()](./utils#utilsfoldjs) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
+    - [reduce()](./utils#utilsreducejs) &mdash; an alias for [fold()](./utils#utilsfoldjs).
+    - [reduceStream()](./utils#utilsreducestreamjs) &mdash; accumulates items using a supplied reducer function. The current value of the accumulator is available as a property on the stream's instance.
+    - [scan()](./utils#utilsscanjs) &mdash; updates an accumulator with each item and passes the current value of the accumulator. It is a companion to [fold()](./utils#utilsfoldjs).
+  - Stream adapters:
+    - [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into
       a readable stream.
-  * Stream helpers:
-    * [fixUtf8Stream()](./utils#utilsfixutf8streamjs) &mdash; makes sure that chunks don't break
-    multi-byte UTF-8 characters by repartitioning them.
-    * [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
-    * [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
-  * [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
+  - Stream helpers:
+    - [fixUtf8Stream()](./utils#utilsfixutf8streamjs) &mdash; makes sure that chunks don't break
+      multi-byte UTF-8 characters by repartitioning them.
+    - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
+    - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
+  - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
