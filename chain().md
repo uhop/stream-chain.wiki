@@ -2,7 +2,7 @@
 
 `chain()`, which is the default export of the `stream-chain` package, is a factory function that returns a stream based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events. It accepts an array of streams of functions and combines them together efficiently. The result can be used as a regular stream.
 
-Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`index.js`).
+Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`src/`).
 
 # `chain(fns[, options])`
 

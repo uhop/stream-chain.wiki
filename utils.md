@@ -27,8 +27,8 @@
 `skip(n)` skips `n` items from the beginning of a stream.
 
 ```js
-// const skip = require('stream-json/utils/skip.js');
-import skip from 'stream-json/utils/skip.js';
+// const skip = require('stream-chain/utils/skip.js');
+import skip from 'stream-chain/utils/skip.js';
 
 chain([
   dataStream,
@@ -44,8 +44,8 @@ all items will go through and the function will not be consulted anymore. `fn` c
 an asynchronous function.
 
 ```js
-// const skipWhile = require('stream-json/utils/skipWhile.js');
-import skipWhile from 'stream-json/utils/skipWhile.js';
+// const skipWhile = require('stream-chain/utils/skipWhile.js');
+import skipWhile from 'stream-chain/utils/skipWhile.js';
 
 chain([
   dataStream,
@@ -60,8 +60,8 @@ which defaults to `none` (see [defs](./defs) for more details). If you want to s
 use `stop` as the `finalValue`.
 
 ```js
-// const take = require('stream-json/utils/take.js');
-import take from 'stream-json/utils/take.js';
+// const take = require('stream-chain/utils/take.js');
+import take from 'stream-chain/utils/take.js';
 
 chain([
   function* () {
@@ -80,8 +80,8 @@ for more details) and `fn` will not be consulted anymore. `fn` can be an asynchr
 If you want to stop a stream early, use `stop` as the `finalValue`.
 
 ```js
-// const takeWhile = require('stream-json/utils/takeWhile.js');
-import takeWhile from 'stream-json/utils/takeWhile.js';
+// const takeWhile = require('stream-chain/utils/takeWhile.js');
+import takeWhile from 'stream-chain/utils/takeWhile.js';
 
 chain([
   function* () {
@@ -98,8 +98,8 @@ chain([
 `n` items. See notes on `finalValue` in the `take()` section above. `skip` defaults to `0`.
 
 ```js
-// const takeWithSkip = require('stream-json/utils/takeWithSkip.js');
-import takeWithSkip from 'stream-json/utils/takeWithSkip.js';
+// const takeWithSkip = require('stream-chain/utils/takeWithSkip.js');
+import takeWithSkip from 'stream-chain/utils/takeWithSkip.js';
 
 chain([
   function* () {
@@ -118,8 +118,8 @@ the accumulator and the current item. The accumulator is the result of the previ
 `initialValue` for the very first call. `fn` can be an asynchronous function.
 
 ```js
-// const fold = require('stream-json/utils/fold.js');
-import fold from 'stream-json/utils/fold.js';
+// const fold = require('stream-chain/utils/fold.js');
+import fold from 'stream-chain/utils/fold.js';
 
 chain([
   function* () {
@@ -153,8 +153,8 @@ The returned stream is a writable stream. It has a special property `accumulator
 the current accumulator value.
 
 ```js
-// const reduceStream = require('stream-json/utils/reduceStream.js');
-import reduceStream from 'stream-json/utils/reduceStream.js';
+// const reduceStream = require('stream-chain/utils/reduceStream.js');
+import reduceStream from 'stream-chain/utils/reduceStream.js';
 
 const r = reduceStream((acc, x) => acc + x, 0);
 
@@ -176,8 +176,8 @@ it returns the current accumulator value. `fn` is called with two arguments: the
 the current item. `fn` can be an asynchronous function.
 
 ```js
-// const scan = require('stream-json/utils/scan.js');
-import scan from 'stream-json/utils/scan.js';
+// const scan = require('stream-chain/utils/scan.js');
+import scan from 'stream-chain/utils/scan.js';
 
 chain([
   function* () {
@@ -199,8 +199,8 @@ chain([
 - `iterable` is an iterable/iterator, which will be a source of items.
 
 ```js
-// const readableFrom = require('stream-json/utils/readableFrom.js');
-import readableFrom from 'stream-json/utils/readableFrom.js';
+// const readableFrom = require('stream-chain/utils/readableFrom.js');
+import readableFrom from 'stream-chain/utils/readableFrom.js';
 
 chain([
   readableFrom({iterable: [1, 2, 3]}),
@@ -224,8 +224,8 @@ JSONL parsers already use it so it is not necessary to include it. See the [json
 module for more details.
 
 ```js
-// const fixUtf8Stream = require('stream-json/utils/fixUtf8Stream.js');
-import fixUtf8Stream from 'stream-json/utils/fixUtf8Stream.js';
+// const fixUtf8Stream = require('stream-chain/utils/fixUtf8Stream.js');
+import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
 
 chain([
   fixUtf8Stream()
@@ -238,8 +238,8 @@ chain([
 `lines()` is a function that emits lines from a stream of bytes line by line.
 
 ```js
-// const lines = require('stream-json/utils/lines.js');
-import lines from 'stream-json/utils/lines.js';
+// const lines = require('stream-chain/utils/lines.js');
+import lines from 'stream-chain/utils/lines.js';
 
 chain([
   lines()
@@ -253,8 +253,8 @@ chain([
 smaller than `size`.
 
 ```js
-// const batch = require('stream-json/utils/batch.js');
-import batch from 'stream-json/utils/batch.js';
+// const batch = require('stream-chain/utils/batch.js');
+import batch from 'stream-chain/utils/batch.js';
 
 chain([
   function* () {

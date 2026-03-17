@@ -62,9 +62,9 @@ const pipeline = chain([
   zlib.createGzip()
 ]);
 // log errors
-chain.on('error', error => console.log(error));
-// use the chain, and save the result to a file
-dataSource.pipe(chain).pipe(fs.createWriteStream('output.txt.gz'));
+pipeline.on('error', error => console.log(error));
+// use the pipeline, and save the result to a file
+dataSource.pipe(pipeline).pipe(fs.createWriteStream('output.txt.gz'));
 ```
 
 # Using asynchronous generators
@@ -189,7 +189,7 @@ const stream = asStream(
 This example processes only 5 items from the beginning of a stream.
 
 ```js
-import take from 'stream-json/utils/take.js';
+import take from 'stream-chain/utils/take.js';
 
 const pipeline = chain([
   take(5)
@@ -202,7 +202,7 @@ const pipeline = chain([
 This example skips 5 items from the beginning of a stream.
 
 ```js
-import skip from 'stream-json/utils/skip.js';
+import skip from 'stream-chain/utils/skip.js';
 
 const pipeline = chain([
   skip(5)
@@ -215,7 +215,7 @@ const pipeline = chain([
 This example skips 5 items from the beginning of a stream and takes the next 5.
 
 ```js
-import takeWithSkip from 'stream-json/utils/takeWithSkip.js';
+import takeWithSkip from 'stream-chain/utils/takeWithSkip.js';
 
 const lessEfficient = chain([
   skip(5),
@@ -234,7 +234,7 @@ const moreEfficient = chain([
 Takes while a condition is true.
 
 ```js
-import takeWhile from 'stream-json/utils/takeWhile.js';
+import takeWhile from 'stream-chain/utils/takeWhile.js';
 
 const pipeline = chain([
   takeWhile(item => item !== 'separator')
@@ -247,7 +247,7 @@ const pipeline = chain([
 Skips while a condition is true.
 
 ```js
-import skipWhile from 'stream-json/utils/skipWhile.js';
+import skipWhile from 'stream-chain/utils/skipWhile.js';
 
 const pipeline = chain([
   skipWhile(item => item !== 'separator')
@@ -275,7 +275,7 @@ It is the same as [reduce()](https://developer.mozilla.org/en-US/docs/Web/JavaSc
 ## Folding
 
 ```js
-import fold from 'stream-json/utils/fold.js';
+import fold from 'stream-chain/utils/fold.js';
 
 const pipeline = chain([
   fold((acc, x) => acc + x, 0)
@@ -291,7 +291,7 @@ const pipeline = chain([
 `scan()` is like `fold()` but outputs all intermediate values of its accumulator.
 
 ```js
-import scan from 'stream-json/utils/scan.js';
+import scan from 'stream-chain/utils/scan.js';
 
 const pipeline = chain([
   scan((acc, x) => acc + x, 0)
@@ -307,7 +307,7 @@ const pipeline = chain([
 `Reduce` is a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream, which is used at the end of a pipeline to accumulate items. Its accumulator is available as a property. It can be used like `fold()` and `scan()`.
 
 ```js
-import reduceStream from 'stream-json/utils/reduceStream.js';
+import reduceStream from 'stream-chain/utils/reduceStream.js';
 
 const toArray = reduceStream((acc, x) => {
   acc.push(x);
