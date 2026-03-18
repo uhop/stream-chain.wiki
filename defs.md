@@ -305,12 +305,12 @@ normalizeMany(many([1, 2, 3])); // => many([1, 2, 3])
 `normalizeMany()` returns `none`, if the value is an empty `Many` value. If it is a `Many` value
 with a single value, it returns that value. Otherwise, it returns the original value.
 
-## `combineMany(value1, value2)`
+## `combineMany(...args)`
 
 _Since 3.4.0_
 
-`combineMany(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
-all values from both arguments:
+`combineMany(...args)` is a companion to `many()`. It takes any number of arguments and returns
+a `Many` value containing all values from all arguments:
 
 ```js
 // import {many, combineMany} from 'stream-chain';
@@ -326,18 +326,21 @@ combineMany(1, many([])); // => many([1])
 combineMany(none, many([1, 2, 3])); // => many([1, 2, 3])
 combineMany(0, many([1, 2, 3])); // => many([0, 1, 2, 3])
 combineMany(many([1]), many([2])); // => many([1, 2])
+combineMany(1, 2, 3); // => many([1, 2, 3])
+combineMany(many([1]), 2, many([3, 4])); // => many([1, 2, 3, 4])
 ```
 
 `combineMany()` returns a new `Many` value. Arguments are unchanged. Values are concatenated
-in the order they are provided: `value1` followed by `value2`.
+in the order they are provided.
 
-## `combineManyMut(value1, value2)`
+## `combineManyMut(a, ...args)`
 
 _Since 3.4.0_
 
-`combineManyMut(value1, value2)` is a companion to `many()`. It returns a `Many` value containing
-all values from both arguments. This function is like `combineMany()`, but it can mutate
-the first argument by appending values from the second argument.
+`combineManyMut(a, ...args)` is a companion to `many()`. It takes a required first argument
+and any number of additional arguments, returning a `Many` value containing all values.
+This function is like `combineMany()`, but it can mutate `a` if it is a `Many` by appending
+values from subsequent arguments. Only `a` may be modified; the rest are never mutated.
 
 This function is provided for performance reasons and should be used with caution.
 

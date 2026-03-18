@@ -192,7 +192,7 @@ For convenience of users, the module defines static properties on `chain` import
   - Setters: `flushable(value, final)`, `setFunctionList(value, fns)`, `clearFunctionList(fn)`.
   - Aliases: `final` (alias for `finalValue`).
   - _(Since 3.4.0)_ `Many`-related helpers: `toMany(value)`, `normalizeMany(value)`,
-    `combineMany(value1, value2)`, `combineManyMut(value1, value2)`.
+    `combineMany(...args)`, `combineManyMut(a, ...args)`.
 
 See corresponding modules for details.
 
