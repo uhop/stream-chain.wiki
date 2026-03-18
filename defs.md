@@ -53,8 +53,10 @@ import chain from 'stream-chain';
 import {stop} from 'stream-chain/defs.js';
 
 chain([
-  function* () { for (let i = 0; ; ++i) yield i; },
-  n => n > 1000 ? stop : n,
+  function* () {
+    for (let i = 0; ; ++i) yield i;
+  },
+  n => (n > 1000 ? stop : n)
 ]);
 // a stream produces numbers from 0 to 1000 inclusively
 ```
@@ -522,7 +524,9 @@ import chain from 'stream-chain';
 import {Stop} from 'stream-chain/defs.js';
 
 chain([
-  function* () { for (let i = 0; ; ++i) yield i; },
+  function* () {
+    for (let i = 0; ; ++i) yield i;
+  },
   n => {
     if (n > 1000) throw new Stop();
     return n;
