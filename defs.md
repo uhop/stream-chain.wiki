@@ -53,7 +53,7 @@ import chain from 'stream-chain';
 import {stop} from 'stream-chain/defs.js';
 
 chain([
-  function* () { for (let i = 0; ; ++i) yield i; }
+  function* () { for (let i = 0; ; ++i) yield i; },
   n => n > 1000 ? stop : n,
 ]);
 // a stream produces numbers from 0 to 1000 inclusively
@@ -365,7 +365,7 @@ the function should produce delayed values, if any.
 
 Unmarked functions are not flushable and will not be called when the end of the stream is reached.
 
-## `flushableSymbol`
+## `flushSymbol`
 
 Used internally to mark a function as being flushable. The definition:
 
@@ -519,7 +519,7 @@ import chain from 'stream-chain';
 import {Stop} from 'stream-chain/defs.js';
 
 chain([
-  function* () { for (let i = 0; ; ++i) yield i; }
+  function* () { for (let i = 0; ; ++i) yield i; },
   n => {
     if (n > 1000) throw new Stop();
     return n;

@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading no-emphasis-as-heading -->
 
-`chain()`, which is the default export of the `stream-chain` package, is a factory function that returns a stream based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events. It accepts an array of streams of functions and combines them together efficiently. The result can be used as a regular stream.
+`chain()`, which is the default export of the `stream-chain` package, is a factory function that returns a stream based on [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex). It chains its dependents in a single pipeline optionally binding `error` events. It accepts an array of streams or functions and combines them together efficiently. The result can be used as a regular stream.
 
 Many details about this package can be discovered by looking at test files located in `tests/` and in the source code (`src/`).
 
@@ -31,7 +31,7 @@ The function accepts the following arguments:
   - Always make sure that `writableObjectMode` is the same as the corresponding object mode of the first stream, and `readableObjectMode` is the same as the corresponding object mode of the last stream.
     - Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably.
   - Additionally the following custom properties are recognized:
-    - `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate steam.
+    - `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate stream.
     - `skipEvents` is an optional boolean flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
 
 A resulting instance can be used to attach handlers for stream events.
@@ -189,7 +189,8 @@ For convenience of users, the module defines static properties on `chain` import
   - Makers of return values: `finalValue(value)`, `many(values)`.
   - Testers: `isFinalValue(value)`, `isMany(value)`, `isFlushable(value)`, `isFunctionList(value)`.
   - Getters: `getFinalValue(value)`, `getManyValues(value)`, `getFunctionList(value)`.
-  - Setters: `flushable(value, final)`, `setFunctionList(value, fns)`.
+  - Setters: `flushable(value, final)`, `setFunctionList(value, fns)`, `clearFunctionList(fn)`.
+  - Aliases: `final` (alias for `finalValue`).
   - _(Since 3.4.0)_ `Many`-related helpers: `toMany(value)`, `normalizeMany(value)`,
     `combineMany(value1, value2)`, `combineManyMut(value1, value2)`.
 
