@@ -27,11 +27,13 @@ The function returns a `Duplex` stream, which wraps the `fn`.
 
 `fn` can use any special values defined in [defs](./defs) (and re-exported in [chain()](<./chain()>)):
 
-- `none` &mdash; no value is produced.
+- `none`, `null`, `undefined` &mdash; no value is produced. Node.js streams reserve `null`/`undefined` for end-of-stream signaling, so they are treated as `none`.
 - `stop`, `Stop` &mdash; terminates the stream.
 - `many()` &mdash; multiple (or none) values are produced.
 - `finalValue()` &mdash; its payload is treated as a regular value.
   - Native streams do not support this feature.
+
+**Note:** This differs from [gen()](./gen) and [fun()](./fun), which are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value.
 
 ## Examples
 

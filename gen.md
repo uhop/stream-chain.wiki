@@ -29,6 +29,8 @@ the generator function will be marked as flushable.
 
 The resulting function will be marked as having a function list (see [function lists](./defs#function-lists)).
 
+**Note on `null`/`undefined`:** `gen()` is a general-purpose compositor and passes `null`/`undefined` through the pipeline like any other value. This differs from [asStream()](./asStream) and [chain()](<./chain()>), which treat `null`/`undefined` as `none` (skip) because Node.js streams reserve these values for end-of-stream signaling. Use `none` explicitly for consistent skip behavior across all contexts.
+
 ## Examples
 
 ```js

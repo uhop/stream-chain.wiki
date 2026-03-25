@@ -14,6 +14,8 @@ The differences with `gen()` are:
 It exists mostly for backwards compatibility with older versions of `stream-chain` and for
 possible performance reasons.
 
+**Note on `null`/`undefined`:** Like `gen()`, `fun()` is a general-purpose compositor and passes `null`/`undefined` through the pipeline like any other value. This differs from [asStream()](./asStream) and [chain()](<./chain()>), which treat `null`/`undefined` as `none` (skip) because Node.js streams reserve these values for end-of-stream signaling. Use `none` explicitly for consistent skip behavior across all contexts.
+
 ## Examples
 
 ```js

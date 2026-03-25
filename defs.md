@@ -41,6 +41,8 @@ This is the definition of `none`:
 const none = Symbol.for('object-stream.none');
 ```
 
+**Note on `null`/`undefined`:** `asStream()` and `chain()` treat `null` and `undefined` as `none` because Node.js streams reserve these values for end-of-stream signaling. `gen()` and `fun()`, however, are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value. Use `none` explicitly if you want consistent skip behavior across all contexts.
+
 ## `stop`
 
 `stop` is a special value, which terminates the chain, produces no value, and stops further processing. Usually, it is used to terminate potentially infinite generators.
