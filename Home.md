@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-**This is the home of the 3.x version.** The home for 2.x can be found [here](./V2:-@-Home).
+**This is the home of the 3.x version.** The home for 2.x can be found [here](./V2-@-Home).
 
 # Dashboard
 

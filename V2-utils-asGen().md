@@ -1,6 +1,6 @@
 _(Since 2.2.0)_ It is a utility to build pipelines from a list of functions (including asynchronous ones, generators, and asynchronous generators) bypassing the streaming framework and packaging it as an asynchronous generator function, which can work on Node 10 and up.
 
-If your target is Node 8 or in general yo don't want to deal with generators, you may consider [asFun()](<./V2:-utils:-asFun()>), which wraps everything in an asynchronous function.
+If your target is Node 8 or in general yo don't want to deal with generators, you may consider [asFun()](<./V2-utils-asFun()>), which wraps everything in an asynchronous function.
 
 # `asGen(...fns)`
 
@@ -36,7 +36,7 @@ The following static properties are available:
 
 All of them are documented below.
 
-Additionally, the following properties are imported from [defs](./V2:-defs) module:
+Additionally, the following properties are imported from [defs](./V2-defs) module:
 
 - `none`,
 - `final(value)`,
@@ -46,7 +46,7 @@ Additionally, the following properties are imported from [defs](./V2:-defs) modu
 - `isMany(value)`,
 - `getManyValues(value)`
 
-Presently all these properties are documented in [defs](./V2:-defs).
+Presently all these properties are documented in [defs](./V2-defs).
 
 ## `next(value, fns, index)`
 

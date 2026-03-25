@@ -1,6 +1,6 @@
 _(since 2.2.0)_ `defs` is a module, which defines all special constants and convenience methods used in `Chain`.
 
-Its properties are mixed in or otherwise duplicated in other modules like [Chain](./V2:-Chain) itself, [asFun()](<./V2:-utils:-asFun()>), [asGen()](<./V2:-utils:-asGen()>).
+Its properties are mixed in or otherwise duplicated in other modules like [Chain](./V2-Chain) itself, [asFun()](<./V2-utils-asFun()>), [asGen()](<./V2-utils-asGen()>).
 
 # Static properties
 

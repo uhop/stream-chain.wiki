@@ -1,6 +1,6 @@
 _(Since 2.2.0)_ It is a utility to build pipelines from a list of functions (including asynchronous ones, generators, and asynchronous generators) bypassing the streaming framework and packaging it as an asynchronous function, which can work on Node 8 and up.
 
-If your target is Node 10 and up, you may consider [asGen()](<./V2:-utils:-asGen()>), which wraps everything in an asynchronous generator.
+If your target is Node 10 and up, you may consider [asGen()](<./V2-utils-asGen()>), which wraps everything in an asynchronous generator.
 
 # `asFun(...fns)`
 
@@ -34,7 +34,7 @@ for (const value of data) {
 
 ## Notes
 
-Internally `asFun()` uses `next(value, fns, index, push)` described below collecting all possible values into an internal array. So if a call to a generated pipeline can potentially produce a lot of value that can impact the memory usage consider using [asGen()](<./V2:-utils:-asGen()>), which doesn't have this limitation. Alternatively, you can devise a way to use `next(value, fns, index, push)` directly redirecting `push` to a proper function to avoid collecting data in memory.
+Internally `asFun()` uses `next(value, fns, index, push)` described below collecting all possible values into an internal array. So if a call to a generated pipeline can potentially produce a lot of value that can impact the memory usage consider using [asGen()](<./V2-utils-asGen()>), which doesn't have this limitation. Alternatively, you can devise a way to use `next(value, fns, index, push)` directly redirecting `push` to a proper function to avoid collecting data in memory.
 
 # Static properties
 
@@ -44,7 +44,7 @@ The following static properties are available:
 
 All of them are documented below.
 
-Additionally, the following properties are imported from [defs](./V2:-defs) module:
+Additionally, the following properties are imported from [defs](./V2-defs) module:
 
 - `none`,
 - `final(value)`,
@@ -54,7 +54,7 @@ Additionally, the following properties are imported from [defs](./V2:-defs) modu
 - `isMany(value)`,
 - `getManyValues(value)`
 
-Presently all these properties are documented in [defs](./V2:-defs).
+Presently all these properties are documented in [defs](./V2-defs).
 
 ## `next(value, fns, index, push)`
 

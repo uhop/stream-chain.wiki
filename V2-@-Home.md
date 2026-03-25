@@ -26,17 +26,17 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 # Documentation
 
-- [Intro by examples](./V2:-Intro) &mdash; see what it can do!
-- [Chain](./V2:-Chain) &mdash; the heart of the package.
+- [Intro by examples](./V2-Intro) &mdash; see what it can do!
+- [Chain](./V2-Chain) &mdash; the heart of the package.
 - Various useful helpers:
   - Slicing utilities:
-    - [take()](<./V2:-utils:-take()>) &mdash; takes only a specified number of items from the stream. Can skip as well.
-    - [takeWhile()](<./V2:-utils:-takeWhile()>) &mdash; takes items while a condition is true.
-    - [skip()](<./V2:-utils:-skip()>) &mdash; skips a specified number of items.
-    - [skipWhile()](<./V2:-utils:-skipWhile()>) &mdash; skips items while a condition is true.
+    - [take()](<./V2-utils-take()>) &mdash; takes only a specified number of items from the stream. Can skip as well.
+    - [takeWhile()](<./V2-utils-takeWhile()>) &mdash; takes items while a condition is true.
+    - [skip()](<./V2-utils-skip()>) &mdash; skips a specified number of items.
+    - [skipWhile()](<./V2-utils-skipWhile()>) &mdash; skips items while a condition is true.
   - Fold AKA reduce:
-    - [fold()](<./V2:-utils:-fold()>) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
-    - [scan()](<./V2:-utils:-scan()>) &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to [fold()](<./V2:-utils:-fold()>).
-    - [Reduce](./V2:-utils:-Reduce) &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like [fold()](<./V2:-utils:-fold()>). The accumulator is available as a property on a stream's instance.
+    - [fold()](<./V2-utils-fold()>) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
+    - [scan()](<./V2-utils-scan()>) &mdash; updates an accumulator with each item and passes a current value of the accumulator. It is a companion to [fold()](<./V2-utils-fold()>).
+    - [Reduce](./V2-utils-Reduce) &mdash; a [Writable](https://nodejs.org/api/stream.html#stream_writable_streams) stream that accumulates items just like [fold()](<./V2-utils-fold()>). The accumulator is available as a property on a stream's instance.
   - Light-weight transducers:
-    - [comp()](<./V2:-:-comp()>) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
+    - [comp()](<./V2-utils-comp()>) &mdash; combines regular and asynchronous functions and generators into an efficient processing pipeline bypassing streams for efficiently. The result is packed as a [Transform](https://nodejs.org/api/stream.html#stream_duplex_and_transform_streams) stream or a function.
