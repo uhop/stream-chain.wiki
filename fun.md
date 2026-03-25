@@ -7,7 +7,7 @@ as a sequential pipeline.
 
 The differences with `gen()` are:
 
-- It returns an asynchronous function instead of an asynchronous generator function.
+- It returns a function instead of an asynchronous generator function. For purely synchronous pipelines it returns a synchronous result; for asynchronous pipelines it returns a `Promise`.
 - Values produced by generator functions are collected in arrays and passed with
   `many()` of [defs](./defs). See [many values](./defs#many-values).
 
