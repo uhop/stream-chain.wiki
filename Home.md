@@ -56,3 +56,4 @@ While many API improvements were made to make streams easy to use, in reality, a
     - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
     - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
   - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
+- [Benchmarks](./benchmarks) &mdash; how to run benchmarks and what they measure.
