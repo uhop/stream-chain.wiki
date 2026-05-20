@@ -11,7 +11,7 @@ The example of usage:
 
 ```js
 import asStream from 'stream-chain/asStream.js';
-// const asStream = require('stream-chain/asStream.js');
+// const {asStream} = require('stream-chain/asStream.js');
 ```
 
 # `asStream(fn[, options])`
@@ -46,3 +46,8 @@ dataSource.pipe(stream);
 // if dataSource produces: 1, 2, 3
 // then the result will be: 1, 4, 9
 ```
+
+## See also
+
+- [`asWebStream()`](./asWebStream) &mdash; the Web Streams counterpart. Same dual-role API (pass a Web Streams object → returned as-is; pass a function → returns a duplex pair).
+- [highWaterMark](./highWaterMark) &mdash; backpressure tuning.

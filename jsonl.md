@@ -16,8 +16,8 @@ The returned function is constructed with [gen()](./gen).
 ## Examples
 
 ```js
-// const chain = require('stream-chain');
-// const parser = require('stream-chain/jsonl/parser.js');
+// const {chain} = require('stream-chain');
+// const {parser} = require('stream-chain/jsonl/parser.js');
 
 import chain from 'stream-chain';
 import parser from 'stream-chain/jsonl/parser.js';
@@ -53,8 +53,8 @@ Effectively, it is `parser()` wrapped with `asStream()` with the proper default 
 ## Examples
 
 ```js
-// const chain = require('stream-chain');
-// const parserStream = require('stream-chain/jsonl/parserStream.js');
+// const {chain} = require('stream-chain');
+// const {parserStream} = require('stream-chain/jsonl/parserStream.js');
 
 import chain from 'stream-chain';
 import parserStream from 'stream-chain/jsonl/parserStream.js';
@@ -97,9 +97,9 @@ that is not valid JSON Lines.
 A simple JSONL output:
 
 ```js
-// const chain = require('stream-chain');
-// const parser = require('stream-chain/jsonl/parser.js');
-// const stringerStream = require('stream-chain/jsonl/stringerStream.js');
+// const {chain} = require('stream-chain');
+// const {parser} = require('stream-chain/jsonl/parser.js');
+// const {stringerStream} = require('stream-chain/jsonl/stringerStream.js');
 
 import chain from 'stream-chain';
 import parser from 'stream-chain/jsonl/parser.js';

@@ -99,7 +99,7 @@ Per-side strategies override the shorthand `strategy`. Pre-built `{readable, wri
 Same fields as the `/web` `chain()`:
 
 ```js
-import {asWebStream} from 'stream-chain/web';
+import asWebStream from 'stream-chain/asWebStream.js';
 
 const ts = asWebStream(myFn, {strategy: {highWaterMark: 64}});
 ```

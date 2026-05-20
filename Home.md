@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-**This is the home of the 3.x version.** The home for 2.x can be found [here](./V2-@-Home).
+**This is the home of the 4.x version.** Upgrading from 3.x? See the [Migration guide](./Migration-V3-to-V4). The home for 2.x can be found [here](./V2-@-Home).
 
 # Dashboard
 
@@ -30,11 +30,17 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 - [Intro by examples](./Intro) &mdash; see what it can do!
 - [chain()](<./chain()>) &mdash; the heart of the package (imported as `stream-chain`).
+- [Migration from 3.x to 4.x](./Migration-V3-to-V4) &mdash; what changed; how to upgrade.
+- Subpaths:
+  - `stream-chain` / `stream-chain/node` &mdash; canonical Node Streams chain (default).
+  - `stream-chain/web` &mdash; native Web Streams chain. Browser-safe.
+  - `stream-chain/core` &mdash; substrate-free async-iterable chain. No `node:stream`, no Web Streams.
 - Transducers:
-  - [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions.
-  - [fun()](./fun) &mdash; creates an asynchronous function from a list of functions.
+  - [gen()](./gen) &mdash; creates an asynchronous generator from a list of functions. The safe default for unbounded pipelines.
+  - [fun()](./fun) &mdash; creates an asynchronous function from a list of functions. Collects all outputs into a `Many` per input &mdash; memory scales with output size. Requires an explicit import (`stream-chain/fun.js` or via `/web` / `/core`); intentionally not on the default `stream-chain` export.
 - Adapters:
-  - [asStream()](./asStream) &mdash; converts a function into a transforming stream.
+  - [asStream()](./asStream) &mdash; wraps a function as a Node `Duplex`.
+  - [asWebStream()](./asWebStream) &mdash; wraps a function as a Web Streams `{readable, writable}` pair.
 - Various useful helpers:
   - Slicing utilities:
     - [take()](./utils#utilstakejs) &mdash; takes only a specified number of items from the stream.
@@ -50,6 +56,8 @@ While many API improvements were made to make streams easy to use, in reality, a
   - Stream adapters:
     - [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into
       a readable stream.
+    - [makeStreamPuller()](./streamPuller) &mdash; wraps a Node `Readable` as a non-destructive async iterator.
+    - [makeWebStreamPuller()](./webStreamPuller) &mdash; wraps a Web `ReadableStream` as a non-destructive async iterator with `cancel(reason)` extension.
   - Stream helpers:
     - [fixUtf8Stream()](./utils#utilsfixutf8streamjs) &mdash; makes sure that chunks don't break
       multi-byte UTF-8 characters by repartitioning them.

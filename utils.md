@@ -14,6 +14,8 @@
   - [reduceStream()](#utilsreducestreamjs)
   - [scan()](#utilsscanjs)
 - Adapting:
+  - [makeStreamPuller()](#utilsstreampullerjs)
+  - [makeWebStreamPuller()](#utilswebstreampullerjs)
   - [readableFrom()](#utilsreadablefromjs)
 - Stream helpers:
   - [fixUtf8Stream()](#utilsfixutf8streamjs)
@@ -27,7 +29,7 @@
 `skip(n)` skips `n` items from the beginning of a stream.
 
 ```js
-// const skip = require('stream-chain/utils/skip.js');
+// const {skip} = require('stream-chain/utils/skip.js');
 import skip from 'stream-chain/utils/skip.js';
 
 chain([
@@ -44,7 +46,7 @@ all items will go through and the function will not be consulted anymore. `fn` c
 an asynchronous function.
 
 ```js
-// const skipWhile = require('stream-chain/utils/skipWhile.js');
+// const {skipWhile} = require('stream-chain/utils/skipWhile.js');
 import skipWhile from 'stream-chain/utils/skipWhile.js';
 
 chain([
@@ -60,7 +62,7 @@ which defaults to `none` (see [defs](./defs) for more details). If you want to s
 use `stop` as the `finalValue`.
 
 ```js
-// const take = require('stream-chain/utils/take.js');
+// const {take} = require('stream-chain/utils/take.js');
 import take from 'stream-chain/utils/take.js';
 
 chain([
@@ -80,7 +82,7 @@ for more details) and `fn` will not be consulted anymore. `fn` can be an asynchr
 If you want to stop a stream early, use `stop` as the `finalValue`.
 
 ```js
-// const takeWhile = require('stream-chain/utils/takeWhile.js');
+// const {takeWhile} = require('stream-chain/utils/takeWhile.js');
 import takeWhile from 'stream-chain/utils/takeWhile.js';
 
 chain([
@@ -98,7 +100,7 @@ chain([
 `n` items. See notes on `finalValue` in the `take()` section above. `skip` defaults to `0`.
 
 ```js
-// const takeWithSkip = require('stream-chain/utils/takeWithSkip.js');
+// const {takeWithSkip} = require('stream-chain/utils/takeWithSkip.js');
 import takeWithSkip from 'stream-chain/utils/takeWithSkip.js';
 
 chain([
@@ -118,7 +120,7 @@ the accumulator and the current item. The accumulator is the result of the previ
 `initialValue` for the very first call. `fn` can be an asynchronous function.
 
 ```js
-// const fold = require('stream-chain/utils/fold.js');
+// const {fold} = require('stream-chain/utils/fold.js');
 import fold from 'stream-chain/utils/fold.js';
 
 chain([
@@ -153,7 +155,7 @@ The returned stream is a writable stream. It has a special property `accumulator
 the current accumulator value.
 
 ```js
-// const reduceStream = require('stream-chain/utils/reduceStream.js');
+// const {reduceStream} = require('stream-chain/utils/reduceStream.js');
 import reduceStream from 'stream-chain/utils/reduceStream.js';
 
 const r = reduceStream((acc, x) => acc + x, 0);
@@ -176,7 +178,7 @@ it returns the current accumulator value. `fn` is called with two arguments: the
 the current item. `fn` can be an asynchronous function.
 
 ```js
-// const scan = require('stream-chain/utils/scan.js');
+// const {scan} = require('stream-chain/utils/scan.js');
 import scan from 'stream-chain/utils/scan.js';
 
 chain([
@@ -189,6 +191,34 @@ chain([
 
 # Adapting
 
+## `utils/streamPuller.js`
+
+`makeStreamPuller(stream)` wraps a Node `Readable` as a non-destructive async iterator. Built on Node's built-in `stream.iterator({destroyOnReturn: false})` &mdash; preserves the original `'error'` value (no `AbortError` wrapping), synthesizes `Error('Premature close')` if the source is destroyed without `'end'`, and breaks out of `for await` without destroying the source.
+
+Returns an `AsyncIterableIterator<T>` exposing `next()`, `return()`, and `[Symbol.asyncIterator]()`. See the dedicated [makeStreamPuller()](./streamPuller) page.
+
+```js
+import makeStreamPuller from 'stream-chain/utils/streamPuller.js';
+
+for await (const v of makeStreamPuller(readable)) {
+  if (shouldStop(v)) break; // source remains usable
+}
+```
+
+## `utils/webStreamPuller.js`
+
+`makeWebStreamPuller(stream)` wraps a Web Streams `ReadableStream` as a non-destructive async iterator. Built on the native `stream[Symbol.asyncIterator]({preventCancel: true})` plus a `cancel(reason)` extension &mdash; the iterator-protocol `return()` can't carry a cancel reason, so cancel-with-reason is a separate method.
+
+Returns a `WebStreamPuller<T>` exposing `next()`, `return()`, `cancel(reason?)`, and `[Symbol.asyncIterator]()`. See the dedicated [makeWebStreamPuller()](./webStreamPuller) page.
+
+```js
+import makeWebStreamPuller from 'stream-chain/utils/webStreamPuller.js';
+
+const puller = makeWebStreamPuller(readable);
+for await (const v of puller) { /* ... */ }
+await puller.cancel(new Error('user aborted'));
+```
+
 ## `utils/readableFrom.js`
 
 `readableFrom(options)` adapts an iterable/iterator to a [Readable](https://nodejs.org/api/stream.html#class-streamreadable) stream.
@@ -199,7 +229,7 @@ chain([
 - `iterable` is an iterable/iterator, which will be a source of items.
 
 ```js
-// const readableFrom = require('stream-chain/utils/readableFrom.js');
+// const {readableFrom} = require('stream-chain/utils/readableFrom.js');
 import readableFrom from 'stream-chain/utils/readableFrom.js';
 
 chain([
@@ -238,7 +268,7 @@ chain([
 `lines()` is a function that emits lines from a stream of bytes line by line.
 
 ```js
-// const lines = require('stream-chain/utils/lines.js');
+// const {lines} = require('stream-chain/utils/lines.js');
 import lines from 'stream-chain/utils/lines.js';
 
 chain([
@@ -253,7 +283,7 @@ chain([
 smaller than `size`.
 
 ```js
-// const batch = require('stream-chain/utils/batch.js');
+// const {batch} = require('stream-chain/utils/batch.js');
 import batch from 'stream-chain/utils/batch.js';
 
 chain([

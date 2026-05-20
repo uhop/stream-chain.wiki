@@ -8,11 +8,8 @@ In most cases you don't need to use it directly. It is used internally by the [c
 The example of usage:
 
 ```js
-// const {gen} = require('stream-chain');
-// import {gen} from 'stream-chain';
-
-// const gen = require('stream-chain/gen.js');
 import gen from 'stream-chain/gen.js';
+// const {gen} = require('stream-chain/gen.js');
 ```
 
 # `gen(...fns)`

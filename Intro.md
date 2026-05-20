@@ -133,7 +133,7 @@ Returning `chain.none` terminates the pipeline. In the example below, it is used
 all even values.
 
 ```js
-import chain, {none, finalValue} from 'stream-chain';
+import {chain, none, finalValue} from 'stream-chain';
 
 const pipeline = chain([
   [x => (x % 2 ? x : none), x => x * x, x => 2 * x]

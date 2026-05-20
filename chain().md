@@ -16,13 +16,11 @@ The function accepts the following arguments:
   - The very last stream can be [Writable](https://nodejs.org/api/stream.html#stream_class_stream_writable).
   - An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim.
   - All falsy values are simply ignored.
-  - _(Since 3.1.0)_ A web stream object. It is adapted to a corresponding Node stream:
+  - A web stream object. The `/node` chain (the default) adapts it to a corresponding Node stream:
     - `ReadableStream` &rArr; `Readable` (for the very first stream).
     - `WritableStream` &rArr; `Writable` (for the very last stream).
     - `{readable, writable}` pair &rArr; `Duplex`.
-    - Notes:
-      - As of 8/24/2024 Node's support for web streams is still mostly experimental.
-      - The `fromWeb()` functions are used to adapt web streams to Node streams with the `{objectMode: true}` option. If you want to specify something different, you can use the `fromWeb()` functions directly.
+    - Adaptation uses `Readable.fromWeb()` / `Writable.fromWeb()` / `Duplex.fromWeb()` with `{objectMode: true}`. If you need different options, use the `fromWeb()` functions directly. _(For native, no-interop Web Streams chains, see [`stream-chain/web`](./Migration-V3-to-V4#3-subpath-split-node-web-core).)_
   - _Notes on how different values are handled can be found below._
 - `options` is an optional object detailed in the [Node's documentation](https://nodejs.org/api/stream.html#stream_new_stream_duplex_options).
   - If `options` is not specified, or falsy, it is assumed to be an empty object.
@@ -51,8 +49,7 @@ dataSource.pipe(pipeline);
 
 Streams are used as is.
 
-_(Since 3.1.0)_ A web stream object can be used as a regular Node stream. It will be adapted automatically
-to a corresponding Node stream with the `{objectMode: true}` option.
+A web stream object passed to the `/node` chain (the default) is adapted to a Node stream with `{objectMode: true}`. To run a chain natively on Web Streams without Node-interop, import from [`stream-chain/web`](./Migration-V3-to-V4#3-subpath-split-node-web-core).
 
 ### Grouped functions
 
