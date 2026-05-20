@@ -47,15 +47,12 @@ The right hwm depends on item size, consumer latency variance, and how much memo
 ```js
 import chain from 'stream-chain';
 
-const pipe = chain(
-  [source, fn1, fn2, sink],
-  {
-    highWaterMark: 64,           // both sides
-    // or:
-    readableHighWaterMark: 100,  // readable only
-    writableHighWaterMark: 32    // writable only
-  }
-);
+const pipe = chain([source, fn1, fn2, sink], {
+  highWaterMark: 64, // both sides
+  // or:
+  readableHighWaterMark: 100, // readable only
+  writableHighWaterMark: 32 // writable only
+});
 ```
 
 If you pass functions wrapped with [`asStream()`](./asStream) inside the chain, those wrappers were created with their OWN options. The chain doesn't reconfigure pre-built streams — only the Duplex it creates around them.
@@ -77,19 +74,16 @@ const s = asStream(myFn, {highWaterMark: 64});
 ```js
 import chain from 'stream-chain/web';
 
-const c = chain(
-  [source, fn1, fn2, sink],
-  {
-    strategy: {highWaterMark: 64},  // shorthand: both sides of each new stage
+const c = chain([source, fn1, fn2, sink], {
+  strategy: {highWaterMark: 64}, // shorthand: both sides of each new stage
 
-    // or per-side:
-    readableStrategy: {highWaterMark: 100},
-    writableStrategy: {highWaterMark: 32},
+  // or per-side:
+  readableStrategy: {highWaterMark: 100},
+  writableStrategy: {highWaterMark: 32},
 
-    // or full built-in strategy:
-    readableStrategy: new CountQueuingStrategy({highWaterMark: 100})
-  }
-);
+  // or full built-in strategy:
+  readableStrategy: new CountQueuingStrategy({highWaterMark: 100})
+});
 ```
 
 Per-side strategies override the shorthand `strategy`. Pre-built `{readable, writable}` items in `fns` keep their own settings; only newly-wrapped stages get the chain's options.

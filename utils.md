@@ -215,7 +215,9 @@ Returns a `WebStreamPuller<T>` exposing `next()`, `return()`, `cancel(reason?)`,
 import makeWebStreamPuller from 'stream-chain/utils/webStreamPuller.js';
 
 const puller = makeWebStreamPuller(readable);
-for await (const v of puller) { /* ... */ }
+for await (const v of puller) {
+  /* ... */
+}
 await puller.cancel(new Error('user aborted'));
 ```
 

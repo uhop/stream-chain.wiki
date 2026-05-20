@@ -46,7 +46,7 @@ for await (const chunk of puller) {
   if (shouldStop(chunk)) break;
   process(chunk);
 }
-console.log(readable.locked);   // false (lock released by return())
+console.log(readable.locked); // false (lock released by return())
 // readable is still in its pre-iteration state — caller can do more with it
 
 // Explicit cancel with a reason

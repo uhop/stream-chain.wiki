@@ -65,7 +65,9 @@ readable.destroy(original);
 
 const puller = makeStreamPuller(readable);
 try {
-  for await (const v of puller) { /* ... */ }
+  for await (const v of puller) {
+    /* ... */
+  }
 } catch (e) {
   // e === original  (no AbortError wrapping)
 }

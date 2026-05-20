@@ -5,6 +5,159 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.0.0 — 2026-05-20
+
+**Major release.** Substantial substrate and API expansion; small but breaking
+adjustments for CJS callers and existing consumers. See the dedicated
+[Migration guide](./Migration-V3-to-V4) for a step-by-step upgrade walkthrough.
+
+### Breaking changes
+
+- **ESM-only distribution.** The package is `"type": "module"`. The 3.x
+  fallback that exposed `chain` as a callable from `require('stream-chain')`
+  is gone — CJS callers now destructure: `const {chain} = require('stream-chain')`.
+  Was the only required source change for most callers.
+- **Node 22+ floor.** Drops Node 16, 18, 20. Current supported majors are
+  22, 24, 26 (latest minor of each).
+- **Per-item backpressure semantic shift.** When a function returns
+  `many(...)` or a generator yields multiple values, the runtime now awaits
+  the drain signal between every push. Queue stays at `hwm + 1` regardless
+  of expansion factor. Cost: ~40% throughput hit on synchronous-heavy
+  pipelines (the `applyFns` path is now `async` end-to-end). Benefit:
+  bounded memory under unbounded expansion. No source change needed.
+- **Generators-yield-plain convention.** Generators (sync `function*` and
+  async `async function*`) must yield plain values only — not `none`,
+  `stop`, `many(...)`, or `finalValue(...)`. 3.x was inconsistent about
+  handling these from generator output; 4.x is explicit that the behavior
+  is undefined.
+
+### Subpath split: `/node`, `/web`, `/core`
+
+The default `stream-chain` entry resolves to `stream-chain/node` (the
+canonical Node Streams runtime). Two new substrate-specific subpaths:
+
+- **`stream-chain/web`** — a native Web Streams chain. Returns
+  `{readable, writable}` pairs built on `ReadableStream` /
+  `WritableStream`. No `node:stream` interop layer — browser-safe and
+  works in any environment with the Web Streams substrate.
+- **`stream-chain/core`** — substrate-free composition. Returns a
+  callable async-iterable factory: `(input?) => AsyncGenerator<R>`.
+  Useful for `gen()`/`fun()` composition without dragging in either
+  substrate.
+
+Existing 3.x code keeps working without source changes — the split is
+purely additive.
+
+### New: `asWebStream(fn[, options])`
+
+Web Streams counterpart to `asStream()`. Returns a native
+`{readable, writable}` duplex pair (NOT a `TransformStream` — its
+`transform()` callback can't suspend mid-call for per-item drain).
+Per-item backpressure via a custom `pull()` callback that wakes a
+pending-drain Promise. Options accept Web Streams' standard
+`QueuingStrategy` shape: `{strategy?, readableStrategy?, writableStrategy?}`.
+Lifecycle matches `TransformStream`: `reader.cancel(reason)` propagates
+to the writable as an error; `writer.abort(reason)` errors both sides
+and unblocks pending backpressure; user-function errors propagate to
+both sides. See [asWebStream()](./asWebStream).
+
+### Web Streams type guards in `defs.js`
+
+`isReadableWebStream`, `isWritableWebStream`, `isDuplexWebStream`
+consolidated into `stream-chain/defs.js` as the single canonical source.
+Re-exported from `stream-chain` (and `chain.X`) and `stream-chain/web`.
+
+### New utilities: `makeStreamPuller` / `makeWebStreamPuller`
+
+`makeStreamPuller(readable)` wraps a Node `Readable` as a non-destructive
+async iterator (thin facade over `readable.iterator({destroyOnReturn:
+false})`). Preserves the original `'error'` value (no `AbortError`
+wrapping), synthesizes `Error('Premature close')` on destroy-without-end,
+and breaks out of `for await` without destroying the source.
+
+`makeWebStreamPuller(readable)` wraps a Web `ReadableStream` similarly
+(built on `stream[Symbol.asyncIterator]({preventCancel: true})`) plus a
+`cancel(reason)` extension method — the iterator-protocol `return()`
+can't carry a cancel reason cleanly.
+
+Both intended for downstream consumers (stream-join, stream-sorting)
+that need original-error preservation. Both implement `[Symbol.asyncIterator]`
+directly so `for await` works without ceremony. Live at
+`stream-chain/utils/streamPuller.js` and `stream-chain/utils/webStreamPuller.js`.
+See [makeStreamPuller()](./streamPuller) and [makeWebStreamPuller()](./webStreamPuller).
+
+### Lifecycle bug fixes in `asStream` / `asWebStream`
+
+Five distinct issues found and fixed during the post-merge cleanup pass.
+Each ships with regression tests in `tests/test-asStream-lifecycle.js` and
+`tests/test-asWebStream-lifecycle.js` (257 / 534 asserts total, up from
+237 / 513 in 3.6.3):
+
+- **asWebStream `writer.abort()` deadlock** when a sink write was awaiting
+  backpressure. Spec serializes sink callbacks, so the `abort` sink
+  couldn't fire to unblock the pending drain. Fix: listen to
+  `controller.signal` in `start()` (the signal aborts before sink
+  callbacks settle).
+- **asWebStream `reader.cancel()` left writes silently failing.** Should
+  match TransformStream: propagate the cancel reason to the writable as
+  an error so the producer learns. As a side effect, mid-chain errors
+  in `/web` chains now reach the producer.
+- **asWebStream double-close on the readable controller after cancel.**
+  Idempotent `closeReadable` / `errorReadable` helpers introduced.
+- **asWebStream user-function errors weren't propagating to the readable.**
+  Downstream `pipeTo`'d stages would hang waiting for input. Fix:
+  `errorReadable(error)` in `write` / `close` sink catch blocks before
+  rethrowing.
+- **asStream `stream.destroy()` deadlock** while in-flight `_write` was
+  awaiting `paused`. Node doesn't signal in-flight writes either. Fix:
+  custom `destroy(err, callback)` sink in the Duplex options that calls
+  `resume()`.
+
+### Internal: type-guard + helper consolidation
+
+- `isNodeStream` defensive helper in `src/index.js` removed — no longer
+  needed once web-stream guards drop the `!isNodeStream` check (Node and
+  Web streams have non-overlapping method sets).
+- `asStream.js` and `asWebStream.js` simplified: dropped the inline
+  "is plain value" fast-path (sync-when-possible `processValue` covers
+  it), dropped duplicated stop-handler boilerplate, hoisted helpers
+  (`unblockDrain`, `closeReadable`, `errorReadable`, `absorbStop`).
+  Net: `asStream.js` 271 → 248 lines, `asWebStream.js` 302 → 282 lines.
+- `Many`-array iteration in the slow path no longer allocates an array
+  iterator — walks the values directly with promise-chaining only when
+  needed.
+
+### Test infrastructure
+
+- Tests renamed from `.mjs` / `.mts` to `.js` / `.ts` (the package is
+  now `"type": "module"`, so the explicit extensions are redundant).
+- New lifecycle test files: `tests/test-asStream-lifecycle.js`,
+  `tests/test-asWebStream-lifecycle.js`, `tests/test-streamPuller.js`,
+  `tests/test-webStreamPuller.js`.
+
+### Documentation
+
+- New wiki pages: [asWebStream](./asWebStream),
+  [makeStreamPuller](./streamPuller),
+  [makeWebStreamPuller](./webStreamPuller),
+  [Migration-V3-to-V4](./Migration-V3-to-V4).
+- Existing pages updated for 4.x: [Home](./Home) (4.x banner, subpath
+  section), [chain()](<./chain()>), [asStream()](./asStream),
+  [defs](./defs) (generator-yields-plain convention),
+  [highWaterMark](./highWaterMark), [utils](./utils),
+  [fun()](./fun) (rewritten with memory-caveat + history rationale).
+- AI-facing docs (`AGENTS.md`, `ARCHITECTURE.md`, `llms.txt`,
+  `llms-full.txt`) fully rewritten for 4.x.
+
+### Conventions captured for the fleet
+
+- Generators yield plain values — documented in
+  [wiki/defs.md § Convention](./defs#convention-generators-yield-plain-values).
+- If a module declares `export default X`, it must also declare
+  `export {X}` for the same value. Fleet-wide rule, documented as
+  `topics/esm-default-export-with-named-mirror` and slice 17 of the
+  `fleet-conventions-bundle`.
+
 ## 3.6.3 — 2026-05-13
 
 **TypeScript inference fixes for nested and cross-type pipe compositions.**
