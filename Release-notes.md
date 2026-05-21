@@ -5,6 +5,55 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.0.2 — 2026-05-21
+
+**Patch release.** Restores `fixUtf8Stream()` portability across runtimes
+that don't expose `node:string_decoder`.
+
+### Fixes
+
+- **`fixUtf8Stream()` no longer breaks browser consumers.** 4.0.1's
+  `import {StringDecoder} from 'node:string_decoder'` at module top crashed
+  every browser ESM consumer of a fixUtf8Stream user on load — before any
+  test or code ran. The bare `node:` specifier fails resolution in
+  browsers, with no try/catch surface above.
+
+  Fix: `src/utils/fixUtf8Stream.js` now defaults to a `TextDecoder`-backed
+  factory (WHATWG standard, available in every supported runtime) and, on
+  Node specifically, asynchronously upgrades to `StringDecoder` via
+  `import('node:string_decoder').then(...)`. Bun and Deno stay on
+  `TextDecoder` per benchmark (Bun: roughly tied; Deno's `TextDecoder`
+  actually beats its node-compat `StringDecoder`). Runtime detection uses
+  the same idiom as [`tape-six`](https://github.com/uhop/tape-six)'s
+  `utils/timer.js`.
+
+  No top-level `await` — `tests/node/test-cjs.cjs` (require-of-ESM interop)
+  stays green; an earlier TLA shape broke it across Node, Bun, and Deno
+  during exploration.
+
+  Decision data: `bench/decoder-stringdecoder-vs-textdecoder.js` (kept
+  in-repo). Node 26: `StringDecoder` 2–4× faster on the decoder hot path;
+  Bun 1.3.14: wash; Deno 2.7: `TextDecoder` beats `StringDecoder` via
+  node-compat.
+
+### New API
+
+- **`whenReady()` named export.** Returns a `Promise<void>` that resolves
+  when the Node-side upgrade has landed (or immediately on non-Node).
+  Optional — `fixUtf8Stream()` always works; the dispatcher reads the
+  current implementation at call time, so streams composed before the
+  upgrade get the `TextDecoder` stage (correct, small overhead) and
+  streams composed after get the `StringDecoder` stage. `await whenReady()`
+  before composition guarantees the Node fast path from the first call.
+
+### Types
+
+`src/utils/fixUtf8Stream.d.ts` now types the chunk parameter as
+`string | Uint8Array | typeof none` (was `string | Buffer | typeof none`).
+On Node, `Buffer` extends `Uint8Array`, so existing Node consumers still
+type-check. The `/// <reference types="node" />` directive is gone — the
+file no longer depends on Node-only types.
+
 ## 4.0.1 — 2026-05-20
 
 **Patch release.** Two cross-runtime compatibility fixes surfaced during a
