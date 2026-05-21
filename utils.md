@@ -265,6 +265,24 @@ chain([
 ]);
 ```
 
+The decoder picks itself: `TextDecoder` by default — works in every runtime
+(Node, Bun, Deno, browser). On Node, it asynchronously upgrades to
+`node:string_decoder` (≈2–4× faster on byte chunks) without blocking module
+load. The upgrade is fire-and-forget: composing `fixUtf8Stream()` before it
+lands yields a `TextDecoder`-backed stage (still correct); composing after
+yields the faster one.
+
+For workloads where the Node fast path matters from the first call, the named
+export `whenReady()` returns a `Promise` that resolves once the upgrade has
+landed (or immediately on non-Node):
+
+```js
+import fixUtf8Stream, {whenReady} from 'stream-chain/utils/fixUtf8Stream.js';
+
+await whenReady(); // optional — only needed for the Node fast path on first call
+chain([fixUtf8Stream() /* ... */]);
+```
+
 ## `utils/lines.js`
 
 `lines()` is a function that emits lines from a stream of bytes line by line.
