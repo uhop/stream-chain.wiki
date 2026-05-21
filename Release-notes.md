@@ -5,6 +5,92 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.0.1 — 2026-05-20
+
+**Patch release.** Two cross-runtime compatibility fixes surfaced during a
+multi-runtime verification pass (Node 26, Bun 1.3.14, Deno 2.7, headless
+Chromium via [tape-six-playwright](https://www.npmjs.com/package/tape-six-playwright)).
+
+### Fixes
+
+- **`asWebStream()` crash on Bun ≤1.3.14.** `src/asWebStream.js` listens to
+  `controller.signal` inside the `WritableStream` sink's `start(controller)`
+  callback to wake a backpressured write when the writer aborts — without
+  it, an aborted writer with a pending drain would deadlock. The signal is
+  per WHATWG Streams §4.5.2 and works on Node 26 and Deno 2.7, but Bun
+  1.3.14's `WritableStreamDefaultController` returns `undefined` for
+  `.signal`, causing every `asWebStream` instantiation on Bun to throw
+  `TypeError: undefined is not an object (evaluating 'controller.signal.addEventListener')`.
+
+  Fix: optional-chained the listener (`controller.signal?.addEventListener(...)`).
+  Bun loses the abort-wakeup safety net until upstream lands the fix — a
+  consumer that aborts a writer with a pending backpressured write would
+  deadlock, rare in practice. Normal write/close/cancel paths are unaffected.
+
+  Upstream fix in flight: [oven-sh/bun#31156](https://github.com/oven-sh/bun/issues/31156)
+  / [PR #31157](https://github.com/oven-sh/bun/pull/31157). The PR cites
+  stream-chain v4 by name as the motivating downstream case and includes a
+  regression test labeled "unblocks a pending `write()` from an abort listener
+  — the stream-chain v4 use case." When the PR ships in Bun 1.3.15+, the
+  optional chaining becomes a no-op and the abort-wakeup safety net is
+  restored across all four runtimes.
+
+- **`fixUtf8Stream()` bare `string_decoder` import.** `src/utils/fixUtf8Stream.js`
+  did `import {StringDecoder} from 'string_decoder'`. Node and Bun resolve
+  this to the built-in fine, but Deno requires the explicit `node:` prefix
+  for any built-in module import (`TypeError: Import "string_decoder" not a
+dependency`). Fix: `import {StringDecoder} from 'node:string_decoder'`.
+  ESM hygiene anyway — the bare specifier has been deprecated in favor of
+  `node:` prefixes since Node 16.
+
+### Internal — test suite reorganization
+
+The test directory is now organized by execution environment, mirroring
+[`tape-six`'s configuration schema](https://github.com/uhop/tape-six/blob/master/TESTING.md#configuring-test-discovery):
+
+- `tests/core/` — substrate-agnostic tests (use the `runChain(transducers, input)`
+  helper from `tests/web-helpers.js`, which drives a `/web` chain internally).
+  Runs in browser AND CLI.
+- `tests/web/` — Web Streams substrate. Runs in browser AND CLI.
+- `tests/node/` — Node Streams substrate. Runs only in CLI.
+
+Configured via `tape6.tests` (core + web) and `tape6.cli` (node) in
+`package.json`. The split lets the same test set drive Node 26, Bun 1.3.14,
+Deno 2.7, and headless Chromium without per-runtime patterns in the npm
+scripts.
+
+### New: browser testing via `tape-six-playwright`
+
+`npm run test:browser` drives headless Chromium through
+[tape-six-playwright](https://www.npmjs.com/package/tape-six-playwright),
+auto-starting `tape6-server` on port `55555` (env-overridable to avoid the
+default `3000` collision). Runs the browser-safe subset: 113 tests / 166
+asserts covering `asWebStream`, `/web` chain, `webStreamPuller`, and `defs`
+in a real browser engine.
+
+Two Bun-specific feature-probe skips were added in this release —
+`tests/web/test-asWebStream-lifecycle.js` and `tests/web/test-webStreamPuller.js`
+each detect the relevant Bun spec gaps at test start and `t.skipTest(...)`
+rather than failing. They auto-unskip when Bun ships the matching fixes,
+reported as `skipped: 2` in `npm run test:bun` output for visibility.
+
+### Verification
+
+All four runtimes green:
+
+| Runtime            | tests / asserts | Status                                 |
+| ------------------ | --------------- | -------------------------------------- |
+| Node 26            | 258 / 534       | all pass                               |
+| Bun 1.3.14         | 258 / 532       | all pass (2 skipped via feature-probe) |
+| Deno 2.7           | 258 / 534       | all pass                               |
+| Browser (Chromium) | 113 / 166       | all pass                               |
+
+Also covers Ubuntu 26.04: Playwright's manifest stops at ubuntu24.04, so
+the `npm install` postinstall fails to download Chromium on fresh 26.04.
+Workaround documented in `AGENTS.md`: `npm install --ignore-scripts` then
+`PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 npx playwright install
+chromium`. Install-time only; runtime needs no env.
+
 ## 4.0.0 — 2026-05-20
 
 **Major release.** Substantial substrate and API expansion; small but breaking
