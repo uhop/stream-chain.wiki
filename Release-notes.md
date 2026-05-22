@@ -5,6 +5,134 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.1.0 — 2026-05-22
+
+**Minor release.** Web Streams parity across the utility surface. Every
+Node-substrate primitive now has a Web counterpart with matching contract;
+substrate-agnostic helpers (`dataSource`, stream type guards) are exposed
+on every subpath.
+
+### New API
+
+- **`readableWebStreamFrom(iterable | options)`** in
+  `src/utils/readableWebStreamFrom.js`. Web Streams counterpart to
+  `readableFrom()`. Accepts a plain iterable, async iterable, iterator,
+  0-ary function (sync or async), or `{iterable, strategy?}` options
+  object. Returns a `ReadableStream`. Per-item backpressure via
+  `desiredSize`/`pull()`. Speaks the chain protocol on the producer side
+  (returned `none`/`null`/`undefined` is skipped, `stop` terminates,
+  `many([...])` fans out, `finalValue(v)` is unwrapped). For the plain
+  iterable case the platform's `ReadableStream.from()` is enough; reach
+  for `readableWebStreamFrom` when you need function-source,
+  promise-resolution, or chain-protocol awareness.
+
+- **`reduceWebStream(reducer, initial) / reduceWebStream(options)`** in
+  `src/utils/reduceWebStream.js`. Web Streams counterpart to
+  `reduceStream()`. Returns `{writable, result, accumulator}` &mdash;
+  write into `writable`, `await result` for the final accumulator
+  (resolves on clean close, rejects on `abort` or reducer error), or
+  read the running value any time via the `accumulator` getter.
+  Reducer is called with `this` bound to the return object so
+  `this.accumulator` works inside (parity with `reduceStream`).
+
+- **`parserWebStream(options?)`** in `src/jsonl/parserWebStream.js`.
+  Web Streams counterpart to `parserStream`. One-liner over
+  `asWebStream(parser({...}))`. Same `reviver` / `ignoreErrors` contract.
+  Emitted records are `{key, value}` where `key` is the zero-based input
+  line index.
+
+- **`stringerWebStream(options?)`** in
+  `src/jsonl/stringerWebStream.js`. Web Streams counterpart to
+  `stringerStream`. Implemented as a `TransformStream` because
+  `JSON.stringify` is synchronous &mdash; the substrate's `flush()`
+  callback handles the suffix/`emptyValue` emit, and there's no value
+  in routing terminal text-emission through `applyFns`'s per-chunk
+  Promise allocation (stringer sits downstream of user code, not
+  between intermediate function stages).
+
+- **`dataSource(fn)` on `/web` and `/core`.** Moved to
+  `src/dataSource.js` (substrate-agnostic). Re-exported from all three
+  subpath entries (`stream-chain`, `stream-chain/web`,
+  `stream-chain/core`) and attached as `chain.dataSource` on each.
+
+- **Node stream type guards in `defs.js`.**
+  `isReadableNodeStream`, `isWritableNodeStream`,
+  `isDuplexNodeStream` joined the Web guards. Shape-based (no
+  `node:stream` import), so callable from any substrate without
+  pulling Node Streams into a browser bundle. Closes the symmetry with
+  the Web guards (which had been exported since 4.0.0).
+
+### Fixes
+
+- **`parser({ignoreErrors: true})` correctly drops bad lines silently.**
+  The wiki documented "all JSON parsing errors are ignored silently",
+  but the wrapper was emitting `{key, value: defs.none}` envelopes for
+  unparseable lines &mdash; leaking the internal `none` sentinel to
+  userland. Fix: `src/jsonl/parser.js` now returns `defs.none` from the
+  wrapper when `parseFn` returns `none`, letting `asStream` /
+  `asWebStream`'s filter machinery drop the envelope. Both
+  `parserStream` and `parserWebStream` inherit the fix through the
+  shared `parser()` core.
+
+### Internal
+
+- **Modernization sweep: `options && options.X` &rarr; `options?.X`**
+  across the source tree (20 sites, 10 files). For paired fallback
+  chains, switched `||` to `??` only after per-site analysis confirmed
+  the left-side type was object-or-undefined (`QueuingStrategy`,
+  reviver-or-function). For initial-accumulator presence checks
+  (`'initial' in options`), kept the explicit `in` operator &mdash;
+  `??` would coalesce explicit `null` accumulators to the default,
+  losing the semantic distinction.
+
+- **`reduceStream` / `reduceWebStream` cleanup.** Dropped a
+  band-aid `'initial' in options && options.initial !== undefined`
+  check that worked around a normalization clobber bug. The wrap step
+  now only writes `initial` into options when it was actually passed
+  positionally, and a clean `'initial' in options` presence check
+  stands on its own. Both substrates aligned.
+
+- **Stream type guards consolidated in `defs.js`.** Node guards moved
+  from inline definitions in `src/index.js` into `defs.js` alongside
+  the Web guards. `src/index.js` now destructures them from the
+  `defs` namespace like the Web guards.
+
+- **`dataSource` extracted to its own module.** Was inline in
+  `src/index.js`. Now `src/dataSource.js` + `.d.ts`, parallel to
+  `gen.js` / `fun.js`.
+
+- **Wiki Node&harr;Web mapping table** added to `wiki/utils.md` and
+  `wiki/jsonl.md` headers. `wiki/defs.md` gained a "Stream type
+  guards" section covering both substrates.
+
+### Tests
+
+Test count: **322 tests / ~620 asserts on Node** (up from 282 / 562 in
+4.0.2). Browser bucket: **176 tests** (up from 137). New suites:
+
+- `tests/web/test-readableWebStreamFrom.js` and
+  `tests/web/test-readableWebStreamFrom-lifecycle.js` &mdash; smoke,
+  protocol features, backpressure, cancel-halts-pump, error
+  propagation.
+- `tests/web/test-reduceWebStream.js` &mdash; positional + options
+  forms, sync + async reducers, abort, reducer-throws, `this.accumulator`
+  Node-parity, live `accumulator` getter.
+- `tests/web/test-jsonl-parserWebStream.js` &mdash; smoke, chunked
+  multi-byte boundaries, bad-JSON propagation, `ignoreErrors` drops
+  bad lines, reviver, roundtrip via stringerWebStream.
+- `tests/web/test-jsonl-stringerWebStream.js` and
+  `tests/web/test-jsonl-stringerWebStream-lifecycle.js` &mdash; smoke,
+  custom-separator edges, abort, cancel, replacer-throws,
+  empty-stream-flush.
+- `tests/core/test-dataSource.js` &mdash; substrate-agnostic dataSource
+  behavior, per-subpath re-export.
+- `tests/node/test-jsonl-parserStream.js` &mdash; added `ignoreErrors`
+  test that pins the silently-drops-bad-lines contract on the Node side.
+
+All four runtimes green: Node 26 / Bun 1.3.14 / Deno 2.7 / headless
+Chromium via `tape-six-playwright`. ts-check + js-check + Prettier
+clean.
+
 ## 4.0.2 — 2026-05-21
 
 **Patch release.** Restores `fixUtf8Stream()` portability across runtimes
