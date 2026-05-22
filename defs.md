@@ -543,6 +543,32 @@ const c2 = gen(
 );
 ```
 
+# Stream type guards
+
+Shape-based type predicates for distinguishing Node Streams from Web Streams. None of them import `node:stream` &mdash; all are pure duck-typing on method/state presence, so the Web guards are browser-safe to call. Used internally by `chain()` to dispatch incoming stream objects to the right adapter; exported for downstream consumers who need the same dispatch.
+
+## Web Streams
+
+```js
+import {isReadableWebStream, isWritableWebStream, isDuplexWebStream} from 'stream-chain/defs.js';
+```
+
+- `isReadableWebStream(x)` &mdash; `true` if `x` looks like a Web Streams [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) (`getReader` + `pipeTo`).
+- `isWritableWebStream(x)` &mdash; `true` if `x` looks like a Web Streams [`WritableStream`](https://developer.mozilla.org/en-US/docs/Web/API/WritableStream) (`getWriter` + `abort`).
+- `isDuplexWebStream(x)` &mdash; `true` if `x` is a `{readable, writable}` pair (the shape returned by [`TransformStream`](https://developer.mozilla.org/en-US/docs/Web/API/TransformStream) and [`asWebStream`](./asWebStream)).
+
+## Node Streams
+
+```js
+import {isReadableNodeStream, isWritableNodeStream, isDuplexNodeStream} from 'stream-chain/defs.js';
+```
+
+- `isReadableNodeStream(x)` &mdash; `true` if `x` looks like a Node [`Readable`](https://nodejs.org/api/stream.html#class-streamreadable) (or `Duplex`/`Transform`). Checks for `.pipe`/`.on`/`_readableState`.
+- `isWritableNodeStream(x)` &mdash; `true` if `x` looks like a Node [`Writable`](https://nodejs.org/api/stream.html#class-streamwritable) (or `Duplex`/`Transform`). Checks for `.write`/`.on`/`_writableState`.
+- `isDuplexNodeStream(x)` &mdash; `true` if `x` is a Node `Duplex`/`Transform`.
+
+Node guards live in `defs.js` (not `node:stream`-importing code) so they can be called from any substrate without pulling Node Streams into a browser bundle.
+
 # Exceptions
 
 ## `Stop`

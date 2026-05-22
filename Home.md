@@ -51,11 +51,12 @@ While many API improvements were made to make streams easy to use, in reality, a
   - Fold AKA reduce:
     - [fold()](./utils#utilsfoldjs) &mdash; accumulates items using a supplied reducer function until its stream is finished, then produces a result.
     - [reduce()](./utils#utilsreducejs) &mdash; an alias for [fold()](./utils#utilsfoldjs).
-    - [reduceStream()](./utils#utilsreducestreamjs) &mdash; accumulates items using a supplied reducer function. The current value of the accumulator is available as a property on the stream's instance.
+    - [reduceStream()](./utils#utilsreducestreamjs) &mdash; reduce as a Node `Writable`; current accumulator on `.accumulator`.
+    - [reduceWebStream()](./utils#utilsreducewebstreamjs) &mdash; reduce as a Web `WritableStream`; final value via `result` promise, live value via `.accumulator` getter.
     - [scan()](./utils#utilsscanjs) &mdash; updates an accumulator with each item and passes the current value of the accumulator. It is a companion to [fold()](./utils#utilsfoldjs).
   - Stream adapters:
-    - [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into
-      a readable stream.
+    - [readableFrom()](./utils#utilsreadablefromjs) &mdash; converts an iterable/iterator into a Node `Readable`.
+    - [readableWebStreamFrom()](./utils#utilsreadablewebstreamfromjs) &mdash; converts an iterable/iterator into a Web `ReadableStream`.
     - [makeStreamPuller()](./streamPuller) &mdash; wraps a Node `Readable` as a non-destructive async iterator.
     - [makeWebStreamPuller()](./webStreamPuller) &mdash; wraps a Web `ReadableStream` as a non-destructive async iterator with `cancel(reason)` extension.
   - Stream helpers:
@@ -63,5 +64,9 @@ While many API improvements were made to make streams easy to use, in reality, a
       multi-byte UTF-8 characters by repartitioning them.
     - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
     - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
+  - JSONL support &mdash; see [jsonl](./jsonl):
+    - `parser()` (substrate-free), `parserStream()` (Node), `parserWebStream()` (Web).
+    - `stringerStream()` (Node), `stringerWebStream()` (Web).
   - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
+  - Stream type guards &mdash; see [defs § Stream type guards](./defs#stream-type-guards) for `isReadable/Writable/Duplex` predicates on both substrates.
 - [Benchmarks](./benchmarks) &mdash; how to run benchmarks and what they measure.

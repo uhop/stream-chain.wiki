@@ -12,15 +12,31 @@
   - [fold()](#utilsfoldjs)
   - [reduce()](#utilsreducejs)
   - [reduceStream()](#utilsreducestreamjs)
+  - [reduceWebStream()](#utilsreducewebstreamjs)
   - [scan()](#utilsscanjs)
 - Adapting:
   - [makeStreamPuller()](#utilsstreampullerjs)
   - [makeWebStreamPuller()](#utilswebstreampullerjs)
   - [readableFrom()](#utilsreadablefromjs)
+  - [readableWebStreamFrom()](#utilsreadablewebstreamfromjs)
 - Stream helpers:
   - [fixUtf8Stream()](#utilsfixutf8streamjs)
   - [lines()](#utilslinesjs)
   - [batch()](#utilsbatchjs)
+
+# Node ↔ Web mapping
+
+For utilities that depend on a stream substrate, every Node counterpart has a Web counterpart with the same contract &mdash; different return shape (Node `Readable`/`Writable`/`Duplex` vs. Web `ReadableStream`/`WritableStream`/`{readable, writable}`), same behavior:
+
+| Node                                   | Web                                                      |
+| -------------------------------------- | -------------------------------------------------------- |
+| [readableFrom()](#utilsreadablefromjs) | [readableWebStreamFrom()](#utilsreadablewebstreamfromjs) |
+| [reduceStream()](#utilsreducestreamjs) | [reduceWebStream()](#utilsreducewebstreamjs)             |
+| [makeStreamPuller()](./streamPuller)   | [makeWebStreamPuller()](./webStreamPuller)               |
+
+The JSONL pair lives in its own module &mdash; see [jsonl](./jsonl) for `parserStream`/`parserWebStream` and `stringerStream`/`stringerWebStream`.
+
+For utilities without a substrate (object slicing, folding, scanning, batching, UTF-8 repartitioning, line splitting), a single module works on both sides &mdash; pick by what you compose them into.
 
 # Slicing
 
@@ -171,6 +187,34 @@ chain([
 console.log(r.accumulator); // 6
 ```
 
+## `utils/reduceWebStream.js`
+
+`reduceWebStream()` is the Web Streams counterpart of `reduceStream()`. It returns a `{writable, result, accumulator}` triple: write into `writable`, `await result` for the final accumulator (resolves on clean close, rejects on `abort` or reducer error), or read the running value any time via the `accumulator` getter.
+
+It supports the same two signatures:
+
+- `reduceWebStream(fn, initialValue)` &mdash; positional.
+- `reduceWebStream(options)` &mdash; `options` is an object with:
+  - `reducer` &mdash; a function or asynchronous function `(acc, value) => newAcc`. Default: `(acc, value) => value`.
+  - `initial` &mdash; initial accumulator value. Default: `0`. Explicit `null`, `undefined`, `false`, `''`, `0` are respected (presence-check semantics).
+  - `strategy` &mdash; optional Web Streams `QueuingStrategy` for the writable side. `writableStrategy` overrides it.
+
+`reducer` is called with `this` bound to the return object, mirroring `reduceStream`'s `this.accumulator` access.
+
+```js
+// const {reduceWebStream} = require('stream-chain/utils/reduceWebStream.js');
+import reduceWebStream from 'stream-chain/utils/reduceWebStream.js';
+
+const r = reduceWebStream((acc, x) => acc + x, 0);
+
+// Pipe input through r.writable, then read the final accumulator:
+source.pipeTo(r.writable);
+console.log(await r.result); // sum of source values
+
+// Or poll the live accumulator during the run:
+console.log(r.accumulator);
+```
+
 ## `utils/scan.js`
 
 `scan(fn, initialValue)` is a companion to `fold()`, but unlike `fold()`, on every incoming item
@@ -239,6 +283,32 @@ chain([
   x => console.log(x) // 1, 2, 3
 ]);
 ```
+
+## `utils/readableWebStreamFrom.js`
+
+`readableWebStreamFrom(options)` is the Web Streams counterpart of `readableFrom()`. It adapts an iterable, iterator, or 0-ary function to a Web Streams `ReadableStream`.
+
+Argument forms:
+
+- A plain iterable / async iterable / iterator (with `Symbol.iterator` or `Symbol.asyncIterator`).
+- A function (sync or async) returning a value, a generator, an async generator, or a promise of any of those.
+- An options object with the following custom field:
+  - `iterable` &mdash; the source (function or iterable; required).
+  - `strategy` &mdash; optional Web Streams `QueuingStrategy` for the readable side.
+
+Recognizes the chain protocol on the producer side: returned `none` / `null` / `undefined` is skipped, returned `stop` terminates the stream cleanly, returned `many([...])` fans out, `finalValue(v)` is unwrapped to `v`. Per-item backpressure: the pump parks when `desiredSize` drops to 0 and resumes on `pull()`.
+
+```js
+// const {readableWebStreamFrom} = require('stream-chain/utils/readableWebStreamFrom.js');
+import readableWebStreamFrom from 'stream-chain/utils/readableWebStreamFrom.js';
+
+import chain from 'stream-chain/web';
+
+const c = chain([x => x * x]);
+readableWebStreamFrom([1, 2, 3]).pipeThrough(c).pipeTo(/* ... */);
+```
+
+For the simple "iterable → stream" case, the platform's `ReadableStream.from(iterable)` is enough. Reach for `readableWebStreamFrom` when you need the function-source / promise-resolution / chain-protocol features that the standard built-in doesn't cover.
 
 # Stream helpers
 

@@ -2,6 +2,15 @@
 
 `jsonl` is a module that parses and stringifies [JSON Lines](https://jsonlines.org/) files.
 
+Substrate parity: parser and stringer are available for both Node Streams and Web Streams.
+
+| Node                                     | Web                                            |
+| ---------------------------------------- | ---------------------------------------------- |
+| [parserStream](#jsonlparserstreamjs)     | [parserWebStream](#jsonlparserwebstreamjs)     |
+| [stringerStream](#jsonlstringerstreamjs) | [stringerWebStream](#jsonlstringerwebstreamjs) |
+
+The substrate-free `parser()` function works on both sides &mdash; lift it via `asStream`/`asWebStream` (or just drop it into a `chain([...])` — the chain factory does the lifting for you).
+
 # `jsonl/parser.js`
 
 This module defines the parser function: `parser([reviver])`. It takes an optional `reviver` function as
@@ -70,6 +79,35 @@ chain([
 ]);
 ```
 
+# `jsonl/parserWebStream.js`
+
+This module defines the parser as a Web Streams duplex pair: `parserWebStream([options])`. It is `parser()` wrapped with [asWebStream()](./asWebStream), symmetric to `parserStream` for the Web Streams substrate.
+
+`options` is the standard `asWebStream` options shape plus the parser-specific `reviver` and `ignoreErrors`:
+
+- `reviver` &mdash; optional JSON.parse reviver function.
+- `ignoreErrors` (boolean) &mdash; if truthy, lines that fail to parse are dropped silently (no envelope reaches the consumer). Defaults to `false`.
+- `strategy` / `readableStrategy` / `writableStrategy` &mdash; Web Streams `QueuingStrategy` options.
+
+Returns `{readable, writable}` where each emitted record is `{key, value}`: `key` is the zero-based line index in the input, `value` is the parsed object.
+
+<!-- markdownlint-disable-next-line no-duplicate-heading -->
+
+## Examples
+
+```js
+// const {parserWebStream} = require('stream-chain/jsonl/parserWebStream.js');
+
+import chain from 'stream-chain/web';
+import parserWebStream from 'stream-chain/jsonl/parserWebStream.js';
+
+const c = chain([
+  parserWebStream(),
+  obj => console.log(obj) // {key: N, value: parsedObject}
+]);
+fetchedReadableStream.pipeTo(c.writable);
+```
+
 # `jsonl/stringerStream.js`
 
 This module defines the stringer as a stream: `stringerStream([options])`. It takes
@@ -129,4 +167,33 @@ const asArray = stringerStream({
 // for a stream of numbers: 1, 2, 3
 // it produces this string:
 // [1,2,3]
+```
+
+# `jsonl/stringerWebStream.js`
+
+This module defines the stringer as a Web Streams [TransformStream](https://developer.mozilla.org/en-US/docs/Web/API/TransformStream): `stringerWebStream([options])`. Symmetric to `stringerStream` for the Web Streams substrate &mdash; same JSON serialization, same `prefix`/`suffix`/`separator`/`emptyValue` contract, same `replacer`/`space` arguments to `JSON.stringify()`. The transform stage is synchronous, so a `TransformStream` is the natural shape; `flush()` emits the suffix (or `emptyValue`/`prefix+suffix` on an empty stream) at close time.
+
+`options` accepts:
+
+- `prefix`, `suffix`, `separator`, `emptyValue` &mdash; same semantics as [stringerStream](#jsonlstringerstreamjs).
+- `replacer`, `space` &mdash; same semantics as `JSON.stringify()`.
+- `strategy` / `readableStrategy` / `writableStrategy` &mdash; Web Streams `QueuingStrategy` options (`strategy` is shorthand for both sides; per-side wins).
+
+Returns a `TransformStream<T, string>` &mdash; usable directly in a `/web` chain or via `pipeThrough()`.
+
+<!-- markdownlint-disable-next-line no-duplicate-heading -->
+
+## Examples
+
+```js
+// const {stringerWebStream} = require('stream-chain/jsonl/stringerWebStream.js');
+
+import chain from 'stream-chain/web';
+import stringerWebStream from 'stream-chain/jsonl/stringerWebStream.js';
+
+const c = chain([
+  // produce objects ...
+  stringerWebStream()
+]);
+c.readable.pipeTo(destination);
 ```
