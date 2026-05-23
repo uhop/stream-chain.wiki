@@ -31,6 +31,8 @@ The function accepts the following arguments:
   - Additionally the following custom properties are recognized:
     - `noGrouping` is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using `chain.gen()` function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate stream.
     - `skipEvents` is an optional boolean flag. If it is falsy (the default), `'error'` events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes.
+    - `batch` is an optional number — the transport batch size. When a grouped function section's next stage is marked with [`batched()`](./defs#batched), the section's output is coalesced into one [`many()`](./defs#manyvalues) chunk per `batch` items (with a partial flush at the end), so the boundary is crossed once per batch instead of once per item. It defaults to `1000`; a value `<= 1` disables batching (the per-item behavior). Batching is **transparent** — downstream functions still receive individual items, because every function section unbundles a `many()` input. It is ignored when `noGrouping` is set.
+    - `batchOutput` is an optional boolean flag. If truthy (and `batch > 1`), batching is also applied to the chain's own readable output when the last stage is a function section — the consumer then reads `many()` chunks and iterates them. It defaults to falsy, so an ordinary consumer keeps receiving individual items.
 
 A resulting instance can be used to attach handlers for stream events.
 
