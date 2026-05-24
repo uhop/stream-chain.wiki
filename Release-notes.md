@@ -5,66 +5,6 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
-## 4.2.0 — 2026-05-23
-
-**Minor release.** Transparent transport batching across the chain. A
-high-cardinality pipeline pays a per-item cost at every stream boundary — one
-object-mode `push()` (and a backpressure check) per terminal item. Batching
-coalesces those into one `many()` chunk per _N_ items, crossing the boundary
-once instead of _N_ times — measured **~3×** on a parser-shaped drain through
-the real `chain()` (`bench/RESULTS.md`). It is **opt-in and off by default**;
-the per-item path is unchanged (verified statistically identical to 4.1.0).
-
-### New API
-
-- **`batched(stream)` / `isBatched(stream)`** (in `defs.js`, also `chain.batched`
-  / `chain.isBatched`). `batched()` marks a stream or sink as batch-capable — it
-  accepts `many()` envelopes as single chunks and unbundles them itself. A pure
-  capability flag; it returns the marked target so it can wrap an argument inline.
-
-- **`chain(fns, {batch, batchOutput})`.** `batch` is the transport batch size
-  (default `1000`; `<= 1` disables). When a function section's next stage is
-  `batched()`, the section's drain is coalesced into one `many()` chunk per
-  `batch` items (with a partial flush at the end). `batchOutput: true`
-  additionally batches the chain's own readable output (the trailing section
-  emits `many()`; the consumer iterates) — off by default so a per-item
-  consumer isn't handed `many()`. Ignored under `noGrouping`, which stays a
-  per-stage debug / 2.x-compat mode.
-
-- **`unbatch()`** in `src/utils/unbatch.js`. The inverse: a synchronous
-  pass-through that forces a function section, unbundling a `many()` chunk back
-  into individual items. Drop it between a `batched()`-emitting stage and a
-  per-item consumer that can't unbundle `many()` itself — the one place the
-  chain doesn't auto-unbundle (a bare stream→stream boundary). Substrate-agnostic.
-
-### Internal
-
-- `asStream` / `asWebStream` gained a `{batch:n}` option: `enqueue` buffers
-  terminal items and crosses the boundary as one `many(buffer)` chunk per _n_
-  items (with a flush at `final` / on `stop`). Adding to the buffer is
-  synchronous — only a full batch crossing the boundary can suspend for
-  backpressure, so the fast path stays fast.
-- A `processInput` pre-step makes **every** function section unbundle a `many()`
-  _input_, not just `gen`/`fun` function-lists (which `applyFns` already did).
-  This is what keeps batching transparent — downstream functions always receive
-  individual items — and makes any function section a safe `many()` consumer.
-- `chain()` (both `/node` and `/web`) decides the policy: it batches a section's
-  drain only into a `batched()` downstream (or, with `batchOutput`, the chain's
-  own output). `/core` has no streams, so the option is a no-op there.
-
-### Tests, docs, benchmark
-
-- New: `tests/{node,web}/test-asStream-batch.js` / `test-asWebStream-batch.js`,
-  `tests/{node,web}/test-chain-batch.js` / `test-web-chain-batch.js`,
-  `tests/core/test-unbatch.js`, plus a `batched()` marker test in
-  `tests/core/test-defs.js`. Counts: Node 366/716, Deno 366/716, Bun 364/714
-  (2 pre-existing Bun #31157 skips).
-- `bench/bench-batched-drain.js` + `bench/RESULTS.md` capture the baseline-vs-
-  batched comparison and the no-regression check against 4.1.0.
-- Wiki (`chain()`, `defs`, `utils`, `Home`), `AGENTS.md`, `ARCHITECTURE.md`,
-  `llms.txt`, `llms-full.txt` all updated. Two-tier release notes per fleet
-  convention.
-
 ## 4.1.0 — 2026-05-22
 
 **Minor release.** Web Streams parity across the utility surface. Every

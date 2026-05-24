@@ -543,41 +543,6 @@ const c2 = gen(
 );
 ```
 
-# Batching
-
-Transport-level batching coalesces a function section's output into [`many()`](#manyvalues) chunks at a stream boundary, so a high-cardinality pipeline crosses that boundary once per batch instead of once per item — cutting the per-item `push()` cost (≈3× on a JSONL/SAX-style drain). It is **transparent**: downstream functions still receive individual items, because every function section unbundles a `many()` input.
-
-Batching is opt-in and driven from [`chain()`](<./chain()>): pass `{batch: N}` (the size, default `1000`; `<= 1` disables) and mark the consuming stream with `batched()`. `chain()` only batches a section's drain when its next stage is `batched()` (or, with `{batchOutput: true}`, the chain's own output). It is **not** the same as the [`batch()`](./utils#utilsbatchjs) utility — that emits plain arrays the consumer must handle, whereas `batched()` is invisible transport.
-
-## `batchedSymbol`
-
-Used internally to mark a stream/sink as batch-capable. The definition:
-
-```js
-const batchedSymbol = Symbol.for('object-stream.batched');
-```
-
-## `batched(stream)`
-
-Marks a stream or sink as batch-capable — it accepts `many()` envelopes as single chunks and unbundles them itself — and returns it, so it can wrap an argument inline. A `batched()` stream must handle both `many()` chunks and individual items, because an upstream is not guaranteed to batch.
-
-```js
-// import chain, {batched} from 'stream-chain';
-// const {chain, batched} = require('stream-chain');
-
-import chain from 'stream-chain';
-import {batched} from 'stream-chain/defs.js';
-
-// the parser section's drain is batched into the sink, which unbundles internally
-chain([source, parser(), batched(sink)], {batch: 1000});
-```
-
-`batched()` is also attached as `chain.batched`.
-
-## `isBatched(stream)`
-
-A companion to `batched()`. Checks whether a stream/sink was marked batch-capable, returning a standard truthy/falsy result. Also available as `chain.isBatched`.
-
 # Stream type guards
 
 Shape-based type predicates for distinguishing Node Streams from Web Streams. None of them import `node:stream` &mdash; all are pure duck-typing on method/state presence, so the Web guards are browser-safe to call. Used internally by `chain()` to dispatch incoming stream objects to the right adapter; exported for downstream consumers who need the same dispatch.

@@ -64,11 +64,9 @@ While many API improvements were made to make streams easy to use, in reality, a
       multi-byte UTF-8 characters by repartitioning them.
     - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
     - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
-    - [unbatch()](./utils#utilsunbatchjs) &mdash; unbundles a `many()` batch back into individual items.
   - JSONL support &mdash; see [jsonl](./jsonl):
     - `parser()` (substrate-free), `parserStream()` (Node), `parserWebStream()` (Web).
     - `stringerStream()` (Node), `stringerWebStream()` (Web).
   - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
   - Stream type guards &mdash; see [defs § Stream type guards](./defs#stream-type-guards) for `isReadable/Writable/Duplex` predicates on both substrates.
-  - Transport batching &mdash; see [defs § Batching](./defs#batching) for `batched()` / `isBatched()` and the `chain({batch, batchOutput})` options that coalesce a section's drain into `many()` chunks.
 - [Benchmarks](./benchmarks) &mdash; how to run benchmarks and what they measure.
