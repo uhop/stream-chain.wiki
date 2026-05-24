@@ -64,6 +64,7 @@ While many API improvements were made to make streams easy to use, in reality, a
       multi-byte UTF-8 characters by repartitioning them.
     - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
     - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
+    - [unbatch()](./utils#utilsunbatchjs) &mdash; unbundles a `many()` batch back into individual items.
   - JSONL support &mdash; see [jsonl](./jsonl):
     - `parser()` (substrate-free), `parserStream()` (Node), `parserWebStream()` (Web).
     - `stringerStream()` (Node), `stringerWebStream()` (Web).

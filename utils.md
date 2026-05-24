@@ -23,6 +23,7 @@
   - [fixUtf8Stream()](#utilsfixutf8streamjs)
   - [lines()](#utilslinesjs)
   - [batch()](#utilsbatchjs)
+  - [unbatch()](#utilsunbatchjs)
 
 # Node ↔ Web mapping
 
@@ -382,4 +383,21 @@ chain([
   },
   batch(3) // produces: [0, 1, 2], [3, 4, 5], [6, 7, 8], [9]
 ]);
+```
+
+## `utils/unbatch.js`
+
+`unbatch()` unbundles a [`many()`](./defs#manyvalues) chunk back into individual items. Drop it
+between a stage that emits batches — a [`batched()`](./defs#batching) stream, or anything producing
+`many()` — and a per-item consumer that can't unbundle `many()` itself (the chain only auto-unbundles
+`many()` at function sections and `batched()` streams). It's a synchronous pass-through with no
+buffering: the chain fans the `many()` out at the function section that `unbatch()` forms. It does
+**not** unbundle [`batch()`](#utilsbatchjs)'s plain arrays — only the `many()` envelope.
+
+```js
+// const {unbatch} = require('stream-chain/utils/unbatch.js');
+import unbatch from 'stream-chain/utils/unbatch.js';
+
+chain([batchedSource, unbatch(), plainConsumer]);
+// many([0, 1, 2]), many([3, 4]) → 0, 1, 2, 3, 4
 ```
