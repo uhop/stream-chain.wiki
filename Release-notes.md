@@ -5,6 +5,61 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.1.1 — 2026-05-24
+
+**Patch release.** A performance release: the four compositors now share one
+sync-when-possible executor, and a memory-growth bug on backpressured `many()`
+expansion is fixed. No public API change and no behavior change — the full test
+suite passes identically before and after.
+
+### Internal: the shared executor
+
+- **Unified `exec` engine (`src/exec.js`).** `gen()`, `fun()`, `asStream()`, and
+  `asWebStream()` previously each ran their own fused-pipeline executor; the Node
+  and Web wrappers used an `async function applyFns` that returned a Promise on
+  every call and `await`ed between every push. They now share a single
+  **sync-when-possible, value-or-promise executor**: it threads a value through
+  the function-list and emits via a `push` callback, staying fully synchronous
+  until the first real promise (an async stage, a thenable value, or a
+  backpressuring push) appears — then it suspends and resumes. Synchronous
+  pipelines no longer pay a per-item microtask. `exec` is internal (not exported).
+- **`gen()` is now a push→pull bridge** over the shared executor rather than a
+  recursive `async function*`; the legacy trampoline is retained as `gen.next`
+  for compatibility but is no longer used internally.
+- The bounded-queue guarantee is unchanged: the executor honors the `push`
+  return value, so when an enqueue backpressures it suspends _at that push_ and
+  the readable queue stays at `hwm + 1` regardless of how many values one input
+  produces.
+
+### Fixed
+
+- **O(n)→O(1) allocation on backpressured `many()`.** When a single input
+  expanded to a chunk-sized `many([...])` and the consumer backpressured from the
+  first element, the `many()` (and `flush`) traversal allocated one closure +
+  promise **per remaining element** — O(N) live allocations, observable as heavy
+  GC on large fan-outs (e.g. a JSON tokenizer emitting one `many(tokens)` per
+  input buffer). Both paths are now resumable, allocating one closure **per
+  actual suspension**. A heap-delta regression gate
+  (`bench/json-exec/correctness/bounded-alloc.js`) pins the allocation flat
+  across N = 1e4…1e6.
+
+### Performance
+
+- Executor-layer microbenchmarks (synthetic, nano-bench): `asStream` ≈ 26%
+  faster, `asWebStream` ≈ 10% faster than the old `applyFns` path; `exec` is the
+  fastest of the in-process `fun`/`gen`/`exec` trio.
+- End-to-end against [stream-json](https://www.npmjs.com/package/stream-json) via
+  `npm link`: real `createReadStream` file pipelines 20–26% faster
+  (json-filter, json-transform, json-count); a chunk-size sweep that previously
+  blew up on whole-document input is now flat across chunk sizes.
+
+### Notes
+
+- No source change is required to benefit — the gains are automatic. See the
+  updated [Migration guide § 4](./Migration-V3-to-V4) and [asStream](./asStream) /
+  [asWebStream](./asWebStream) for the revised backpressure description (the
+  earlier "~40% async penalty" caveat no longer applies).
+
 ## 4.1.0 — 2026-05-22
 
 **Minor release.** Web Streams parity across the utility surface. Every

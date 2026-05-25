@@ -38,7 +38,7 @@ The function returns `{readable: ReadableStream, writable: WritableStream}` &mda
 
 ## Per-item backpressure
 
-When `controller.desiredSize` drops to `0` after an `enqueue`, the next push returns a Promise that resolves only when the readable's `pull()` fires (i.e., the consumer requested more). The queue stays at `hwm + 1` regardless of how many output values one input chunk produces. Cost: synchronous-heavy paths pay ~40% throughput vs `asStream` (Node's async-frame overhead). Benefit: bounded memory under unbounded expansion. See [highWaterMark](./highWaterMark) for the cross-substrate background.
+When `controller.desiredSize` drops to `0` after an `enqueue`, the next push returns a Promise that resolves only when the readable's `pull()` fires (i.e., the consumer requested more). The queue stays at `hwm + 1` regardless of how many output values one input chunk produces. The wrapper runs on the same sync-when-possible executor as `asStream`, so synchronous stages stay synchronous — there is no blanket async penalty; the pipeline suspends only at a push that actually backpressures (or a genuinely async stage). A Web pair does suspend more often than a Node `Duplex` on the same work, but only because its default `{highWaterMark: 1}` count strategy makes every output enqueue a potential backpressure point (the Node `Duplex` defaults to `hwm: 16`); raise the strategy's `highWaterMark` to trade memory for fewer suspensions. Benefit: bounded memory under unbounded expansion. See [highWaterMark](./highWaterMark) for the cross-substrate background.
 
 ## Examples
 

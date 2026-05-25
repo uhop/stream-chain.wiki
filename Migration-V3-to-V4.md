@@ -45,9 +45,9 @@ Existing 3.x code doesn't need to change — `import chain from 'stream-chain'` 
 
 In 3.x, when a function in the chain returned `many(...)` or a generator yielded many values, the runtime pushed all of them downstream and only checked backpressure **once at the end**. This meant a single input chunk producing N output values could swell the internal queue to ~N items regardless of `highWaterMark` — fine for small N, problematic for unbounded expansions.
 
-4.x awaits the per-item drain signal between every push. The internal queue stays at `hwm + 1` regardless of N. Cost: ~40% throughput hit on synchronous-heavy pipelines because `applyFns` is now `async` end-to-end. Benefit: bounded memory under unbounded expansion.
+4.x suspends at a push that backpressures, so the internal queue stays at `hwm + 1` regardless of N. It does this through a sync-when-possible, value-or-promise executor: synchronous stages still run synchronously, and the pipeline goes async only at a push that actually backpressures (or a genuinely async stage). Benefit: bounded memory under unbounded expansion, without a blanket per-item async penalty.
 
-**No source change needed** — the perf effect is automatic. If you measured 3.x throughput and the 4.x equivalent is slower, this is why; the trade-off favors correctness.
+**No source change needed** — the bounded-queue behavior is automatic. (Earlier 4.x releases implemented this with an always-`async` executor that did cost throughput on synchronous-heavy pipelines; the current sync-when-possible executor removes that cost while keeping the same memory guarantee.)
 
 ### 5. Convention: generators yield plain values
 
