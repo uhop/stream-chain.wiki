@@ -64,9 +64,16 @@ While many API improvements were made to make streams easy to use, in reality, a
       multi-byte UTF-8 characters by repartitioning them.
     - [lines()](./utils#utilslinesjs) &mdash; emits lines from a stream of bytes line by line.
     - [batch()](./utils#utilsbatchjs) &mdash; groups items into batches.
+  - Driving gen pipelines:
+    - [pipe()](./utils#utilspipejs) &mdash; one-shot single-value driver that runs the chain on a value and then flushes with `none` (so flushable sinks close their handles).
+    - [drain()](./utils#utilsdrainjs) &mdash; awaits an async iterable and returns its last yielded value.
+  - Block I/O (Node-only):
+    - [asyncBlockReader()](./utils#utilsasyncblockreaderjs) &mdash; `(options) => (path) async-yields UTF-8 string blocks` via `fs/promises.open` + `StringDecoder`.
+    - [asyncBlockWriter()](./utils#utilsasyncblockwriterjs) &mdash; flushable file-block sink that buffers and writes fixed-size blocks, closing the handle on flush.
   - JSONL support &mdash; see [jsonl](./jsonl):
-    - `parser()` (substrate-free), `parserStream()` (Node), `parserWebStream()` (Web).
-    - `stringerStream()` (Node), `stringerWebStream()` (Web).
+    - `parser()` (substrate-free), `parserStream()` (Node), `parserWebStream()` (Web). Optional `errorIndicator` for per-line error substitution; raw `jsonlParser` (per-line factory, no input front) and standalone `checkedParse()` helper.
+    - `stringer()` (function-pipeline), `stringerStream()` (Node), `stringerWebStream()` (Web).
+    - File-edge composites for local files (Node-only): `parseFile()`, `stringerToFile()` &mdash; recommended over the `fs.createReadStream + parserStream` / `stringerStream + fs.createWriteStream` patterns for round-trip workloads.
   - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
   - Stream type guards &mdash; see [defs § Stream type guards](./defs#stream-type-guards) for `isReadable/Writable/Duplex` predicates on both substrates.
 - [Benchmarks](./benchmarks) &mdash; how to run benchmarks and what they measure.

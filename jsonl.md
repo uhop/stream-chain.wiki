@@ -11,16 +11,30 @@ Substrate parity: parser and stringer are available for both Node Streams and We
 
 The substrate-free `parser()` function works on both sides &mdash; lift it via `asStream`/`asWebStream` (or just drop it into a `chain([...])` — the chain factory does the lifting for you).
 
+For reading from / writing to local files, the [file-edge composites](#file-edge-composites) (`parseFile` / `stringerToFile`) replace the `fs.createReadStream(...) → parserStream() → ...` and `... → stringerStream() → fs.createWriteStream(...)` patterns with a single fused pipeline that skips the per-chunk Transform/Writable boundaries &mdash; substantially faster for round-trip workloads.
+
 # `jsonl/parser.js`
 
-This module defines the parser function: `parser([reviver])`. It takes an optional `reviver` function as
-an argument and returns a function chain that parses [JSON Lines](https://jsonlines.org/) files.
+This module defines the parser function: `parser([options])`. It takes an optional `options` object (or a reviver function directly, as a shorthand) and returns a function chain that parses [JSON Lines](https://jsonlines.org/) files. Emitted records are `{key, value}` where `key` is the zero-based input line index and `value` is the parsed object.
 
-As of _3.3.0_ `reviver` can be an object with two properties: `reviver` and `ignoreErrors`.
-The first one is the function defined above and the second one is a boolean. If `ignoreErrors` is
-truthy then all JSON parsing errors are ignored silently. It defaults to `false`.
+Empty lines are dropped silently.
+
+`options` recognizes:
+
+- `reviver` &mdash; optional `JSON.parse` reviver function.
+- `ignoreErrors` (boolean) &mdash; if truthy, lines that fail to parse are dropped silently. The line counter still increments on every line including the failed ones, so the keys reflect the source line index with gaps (e.g. `{key:0}, {key:2}, {key:4}` for "good, bad, good, bad, good"). Backwards-compatible behavior.
+- `errorIndicator` (any value, presence-checked) &mdash; alternative error handling. When the option is set (even to `undefined`), parse failures don't propagate as exceptions; instead the indicator value &mdash; or its return value, if it's a function &mdash; replaces the failed line. The line counter only increments on emit, so the keys stay sequential.
+  - `errorIndicator: undefined` &mdash; drop the failed line (counter doesn't bump).
+  - `errorIndicator: null` &mdash; emit `{key: N, value: null}` for the failed line (counter bumps).
+  - `errorIndicator: (error, input, reviver) => unknown` &mdash; the return value replaces the line. Returning `undefined` drops it.
+- When both `errorIndicator` and `ignoreErrors` are set, `errorIndicator` wins.
 
 The returned function is constructed with [gen()](./gen).
+
+Two raw exports complement the streaming form:
+
+- `jsonlParser(options?)` &mdash; the per-line factory without the `fixUtf8Stream → lines` input front. Use when chunks already arrive line-aligned and the standard front is unnecessary.
+- `checkedParse(input, reviver?, errorIndicator?)` &mdash; standalone single-line parser. Behaves exactly like `JSON.parse(input, reviver)` unless `errorIndicator` is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. Useful for one-off line parsing outside a pipeline.
 
 ## Examples
 
@@ -42,6 +56,29 @@ chain([
 ]);
 ```
 
+With `errorIndicator` to keep going through malformed lines while preserving sequential keys:
+
+```js
+import parser from 'stream-chain/jsonl/parser.js';
+
+chain([
+  fs.createReadStream('mixed.jsonl'),
+  parser({errorIndicator: (err, line) => ({_error: err.message, _line: line})}),
+  rec => console.log(rec) // {key, value}; value is either parsed JSON or the error envelope
+]);
+```
+
+Standalone single-line parsing with `checkedParse`:
+
+```js
+import {checkedParse} from 'stream-chain/jsonl/parser.js';
+
+checkedParse('{"a":1}');                     // {a: 1}
+checkedParse('{bad', undefined, null);       // null
+checkedParse('{bad', undefined, e => e.name); // 'SyntaxError'
+checkedParse('{bad');                        // throws — no errorIndicator passed
+```
+
 # `jsonl/parserStream.js`
 
 This module defines the parser as a stream: `parserStream([options])`. It takes
@@ -49,11 +86,9 @@ an optional `options` object as an argument and returns a stream that parses
 [JSON Lines](https://jsonlines.org/) files.
 
 `options` is an object used by [asStream()](./asStream). It defaults `writableObjectMode`
-to `false` and `readableObjectMode` to `true`. Additionally, it defines an optional `reviver`
-function (see `parser()` above).
-
-As of _3.3.0_ it defines an optional property `ignoreErrors`. If it is truthy then all JSON
-parsing errors are ignored silently. It defaults to `false`.
+to `false` and `readableObjectMode` to `true`. Additionally it forwards the parser-specific
+options (`reviver`, `ignoreErrors`, `errorIndicator`) &mdash; see [`jsonl/parser.js`](#jsonlparserjs)
+for their semantics.
 
 Effectively, it is `parser()` wrapped with `asStream()` with the proper default for stream object modes.
 
@@ -83,10 +118,11 @@ chain([
 
 This module defines the parser as a Web Streams duplex pair: `parserWebStream([options])`. It is `parser()` wrapped with [asWebStream()](./asWebStream), symmetric to `parserStream` for the Web Streams substrate.
 
-`options` is the standard `asWebStream` options shape plus the parser-specific `reviver` and `ignoreErrors`:
+`options` is the standard `asWebStream` options shape plus the parser-specific knobs:
 
-- `reviver` &mdash; optional JSON.parse reviver function.
-- `ignoreErrors` (boolean) &mdash; if truthy, lines that fail to parse are dropped silently (no envelope reaches the consumer). Defaults to `false`.
+- `reviver` &mdash; optional `JSON.parse` reviver function.
+- `ignoreErrors` (boolean) &mdash; if truthy, lines that fail to parse are dropped silently (counter still bumps).
+- `errorIndicator` &mdash; value or function used to substitute for failed lines instead of throwing; see [`jsonl/parser.js`](#jsonlparserjs) for the precise semantics.
 - `strategy` / `readableStrategy` / `writableStrategy` &mdash; Web Streams `QueuingStrategy` options.
 
 Returns `{readable, writable}` where each emitted record is `{key, value}`: `key` is the zero-based line index in the input, `value` is the parsed object.
@@ -107,6 +143,14 @@ const c = chain([
 ]);
 fetchedReadableStream.pipeTo(c.writable);
 ```
+
+# `jsonl/stringer.js`
+
+Function-pipeline JSONL stringer: `stringer([options])`. Returns a [flushable](./defs#flushable) suitable as a stage in a `gen([...])` or `chain([...])` pipeline &mdash; one input value becomes one JSON-stringified line, separated by `separator` (default `"\n"`), with optional `prefix` / `suffix` / `emptyValue` framing.
+
+This is the canonical stringer building block. `stringerStream` (Node `Transform`) and `stringerWebStream` (Web `TransformStream`) keep their existing stream-shaped contracts for stream consumers; the function form is what the [file-edge `stringerToFile`](#jsonlfilestringerjs) composes with.
+
+`options` recognizes the same fields as [stringerStream](#jsonlstringerstreamjs): `prefix`, `suffix`, `separator`, `emptyValue`, `replacer`, `space`.
 
 # `jsonl/stringerStream.js`
 
@@ -197,3 +241,70 @@ const c = chain([
 ]);
 c.readable.pipeTo(destination);
 ```
+
+# File-edge composites
+
+For local file workloads, `jsonl/file/parser.js` and `jsonl/file/stringer.js` compose the JSONL parser / stringer with `node:fs/promises`-backed block I/O into a single fused `gen([...])` pipeline. Skipping the per-chunk Transform/Writable boundaries that a `fs.createReadStream → parserStream → ... → stringerStream → fs.createWriteStream` arrangement crosses makes round-trip workloads substantially faster.
+
+These are Node-only &mdash; they import `node:fs/promises` and `node:string_decoder`.
+
+## `jsonl/file/parser.js`
+
+`parseFile([options])` returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally it composes the [`asyncBlockReader`](#asyncblockreader) async generator with the standard [JSONL parser](#jsonlparserjs).
+
+`options` recognizes:
+
+- `readBlockSize` (number, default: 65536) &mdash; block size in bytes for `fileHandle.read()`.
+- All parser options (`reviver`, `ignoreErrors`, `errorIndicator`) &mdash; forwarded to the underlying [`parser()`](#jsonlparserjs).
+
+Drive the pipeline with [`pipe(...)`](./utils#utilspipejs) so the parser's flushable runs its end-of-input flush (otherwise the last line of a file without a trailing newline is held in the line buffer and never emitted), then iterate or [`drain(...)`](./utils#utilsdrainjs):
+
+```js
+import {pipe} from 'stream-chain/utils/pipe.js';
+import {drain} from 'stream-chain/utils/drain.js';
+import parseFile from 'stream-chain/jsonl/file/parser.js';
+
+// Iterate records:
+for await (const {key, value} of pipe(parseFile())('input.jsonl')) {
+  console.log(key, value);
+}
+
+// Or sum-and-count with an in-pipeline reducer:
+let count = 0;
+let sum = 0;
+const c = pipe(parseFile(), r => { ++count; sum += r.value.amount; });
+await drain(c('input.jsonl'));
+```
+
+## `jsonl/file/stringer.js`
+
+`stringerToFile(path, [options])` returns a `gen()` pipeline shaped as `(value) => AsyncGenerator<never>` &mdash; the terminal sink for a chain. Internally it composes the function-form [`stringer()`](#jsonlstringerjs) with the [`asyncBlockWriter`](#asyncblockwriter) flushable.
+
+`options` recognizes:
+
+- `writeBlockSize` (number, default: 1 MB) &mdash; buffered block size before issuing a `fileHandle.write()`.
+- All stringer options (`prefix`, `suffix`, `separator`, `emptyValue`, `replacer`, `space`) &mdash; forwarded to the underlying [`stringer()`](#jsonlstringerjs).
+
+The writer's `final()` runs on flush (when `none` propagates through the pipe) and is what closes the file handle, so the chain MUST be driven through [`pipe(...)`](./utils#utilspipejs):
+
+```js
+import {pipe} from 'stream-chain/utils/pipe.js';
+import {drain} from 'stream-chain/utils/drain.js';
+import parseFile from 'stream-chain/jsonl/file/parser.js';
+import stringerToFile from 'stream-chain/jsonl/file/stringer.js';
+
+// Strip the {key, value} envelope, write values back as plain JSONL:
+const c = pipe(
+  parseFile(),
+  r => r.value,
+  stringerToFile('output.jsonl')
+);
+await drain(c('input.jsonl'));
+```
+
+## Supporting helpers
+
+- [`asyncBlockReader`](./utils#utilsasyncblockreaderjs) &mdash; `(options) => (path) async-yields UTF-8 string blocks` via `fs/promises.open` + `StringDecoder`.
+- [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs) &mdash; `(path, options)` flushable that buffers string fragments into fixed-size blocks via `fileHandle.write` and closes the handle on flush.
+- [`pipe`](./utils#utilspipejs) &mdash; one-shot single-value driver that runs the chain on a value and then flushes with `none`.
+- [`drain`](./utils#utilsdrainjs) &mdash; awaits an async iterable and returns its last yielded value (typically `undefined` for sink-terminated chains).

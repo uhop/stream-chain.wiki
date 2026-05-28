@@ -383,3 +383,69 @@ chain([
   batch(3) // produces: [0, 1, 2], [3, 4, 5], [6, 7, 8], [9]
 ]);
 ```
+
+# Driving gen pipelines
+
+The substrate-free [`gen()`](./gen) and [`/core`](./Migration-V3-to-V4#stream-chaincore--substrate-free-composition) chain don't flush at end-of-input on their own &mdash; that's a job for the caller. `pipe()` plus `drain()` are the standard one-shot driver pair.
+
+## `utils/pipe.js`
+
+`pipe(...stages)` is a one-shot single-value driver for a `gen` pipeline. It returns an async generator function that, when called with a value, drives the value through the composed stages **and then** flushes the pipeline with `none`. Without that flush, sink stages whose `flushable.final()` does the closing work (e.g. [`asyncBlockWriter`](#utilsasyncblockwriterjs) that must close its `FileHandle`) never run.
+
+```js
+// const {pipe} = require('stream-chain/utils/pipe.js');
+import pipe from 'stream-chain/utils/pipe.js';
+
+const c = pipe(parseFile(), r => r.value, stringerToFile('out.jsonl'));
+for await (const _ of c('in.jsonl')) {} // or: await drain(c('in.jsonl'));
+```
+
+The returned function is single-shot per call: each invocation builds a fresh `gen` internally. Stateful stages (parsers, stringers, writers) should be rebuilt per `pipe(...)` invocation, not reused across them.
+
+## `utils/drain.js`
+
+`drain(asyncIter)` awaits an async iterable and returns its last yielded value (or `undefined` if it yielded nothing). The standard way to run a `pipe(...)(value)` whose output you don't otherwise want: sink-terminated chains (e.g. ending in `stringerToFile`) yield nothing and resolve to `undefined`; single-final-value termini come through as the resolved value.
+
+```js
+// const {drain} = require('stream-chain/utils/drain.js');
+import drain from 'stream-chain/utils/drain.js';
+
+const total = await drain(pipe(parseFile(), fold((acc, r) => acc + r.value.amount, 0))('in.jsonl'));
+```
+
+# Block I/O (Node-only)
+
+`asyncBlockReader` and `asyncBlockWriter` are the file-edge primitives behind [`jsonl/file/parser.js`](./jsonl#jsonlfileparserjs) and [`jsonl/file/stringer.js`](./jsonl#jsonlfilestringerjs). They are usable on their own to plug Node-only file I/O into a `gen` pipeline.
+
+## `utils/asyncBlockReader.js`
+
+`asyncBlockReader([options])` returns a function `(path) => AsyncGenerator<string>` &mdash; open the file at `path`, read fixed-size blocks via `fileHandle.read()`, decode them through `StringDecoder('utf8')` (which buffers multi-byte sequences split across blocks), and yield each decoded block. The handle is closed in `finally` so it's released even if the consumer aborts mid-iteration.
+
+`options` recognizes:
+
+- `readBlockSize` (number, default: 65536) &mdash; block size in bytes.
+
+```js
+import asyncBlockReader from 'stream-chain/utils/asyncBlockReader.js';
+import {gen} from 'stream-chain/core';
+
+const c = gen(asyncBlockReader(), lines());
+for await (const line of c('input.txt')) console.log(line);
+```
+
+## `utils/asyncBlockWriter.js`
+
+`asyncBlockWriter(path, [options])` returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to `path` via `fileHandle.write()`. The flushable's `final()` (signaled by `none` propagating through the pipe) writes any remaining tail and closes the handle &mdash; so the file is closed only via the explicit flush. Use [`pipe(...)`](#utilspipejs) so the flush runs after the data pass.
+
+`options` recognizes:
+
+- `writeBlockSize` (number, default: 1 MB) &mdash; buffered block size in characters before issuing a `fileHandle.write()`.
+
+```js
+import asyncBlockWriter from 'stream-chain/utils/asyncBlockWriter.js';
+import pipe from 'stream-chain/utils/pipe.js';
+import drain from 'stream-chain/utils/drain.js';
+
+const c = pipe(async function* (xs) { for (const x of xs) yield x + '\n'; }, asyncBlockWriter('out.txt'));
+await drain(c(['a', 'b', 'c']));
+```
