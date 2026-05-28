@@ -397,7 +397,8 @@ The substrate-free [`gen()`](./gen) and [`/core`](./Migration-V3-to-V4#stream-ch
 import pipe from 'stream-chain/utils/pipe.js';
 
 const c = pipe(parseFile(), r => r.value, stringerToFile('out.jsonl'));
-for await (const _ of c('in.jsonl')) {} // or: await drain(c('in.jsonl'));
+for await (const _ of c('in.jsonl')) {
+} // or: await drain(c('in.jsonl'));
 ```
 
 The returned function is single-shot per call: each invocation builds a fresh `gen` internally. Stateful stages (parsers, stringers, writers) should be rebuilt per `pipe(...)` invocation, not reused across them.
@@ -410,7 +411,12 @@ The returned function is single-shot per call: each invocation builds a fresh `g
 // const {drain} = require('stream-chain/utils/drain.js');
 import drain from 'stream-chain/utils/drain.js';
 
-const total = await drain(pipe(parseFile(), fold((acc, r) => acc + r.value.amount, 0))('in.jsonl'));
+const total = await drain(
+  pipe(
+    parseFile(),
+    fold((acc, r) => acc + r.value.amount, 0)
+  )('in.jsonl')
+);
 ```
 
 # Block I/O (Node-only)
@@ -446,6 +452,8 @@ import asyncBlockWriter from 'stream-chain/utils/asyncBlockWriter.js';
 import pipe from 'stream-chain/utils/pipe.js';
 import drain from 'stream-chain/utils/drain.js';
 
-const c = pipe(async function* (xs) { for (const x of xs) yield x + '\n'; }, asyncBlockWriter('out.txt'));
+const c = pipe(async function* (xs) {
+  for (const x of xs) yield x + '\n';
+}, asyncBlockWriter('out.txt'));
 await drain(c(['a', 'b', 'c']));
 ```

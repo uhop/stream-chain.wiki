@@ -73,10 +73,10 @@ Standalone single-line parsing with `checkedParse`:
 ```js
 import {checkedParse} from 'stream-chain/jsonl/parser.js';
 
-checkedParse('{"a":1}');                     // {a: 1}
-checkedParse('{bad', undefined, null);       // null
+checkedParse('{"a":1}'); // {a: 1}
+checkedParse('{bad', undefined, null); // null
 checkedParse('{bad', undefined, e => e.name); // 'SyntaxError'
-checkedParse('{bad');                        // throws — no errorIndicator passed
+checkedParse('{bad'); // throws — no errorIndicator passed
 ```
 
 # `jsonl/parserStream.js`
@@ -272,7 +272,10 @@ for await (const {key, value} of pipe(parseFile())('input.jsonl')) {
 // Or sum-and-count with an in-pipeline reducer:
 let count = 0;
 let sum = 0;
-const c = pipe(parseFile(), r => { ++count; sum += r.value.amount; });
+const c = pipe(parseFile(), r => {
+  ++count;
+  sum += r.value.amount;
+});
 await drain(c('input.jsonl'));
 ```
 
@@ -294,11 +297,7 @@ import parseFile from 'stream-chain/jsonl/file/parser.js';
 import stringerToFile from 'stream-chain/jsonl/file/stringer.js';
 
 // Strip the {key, value} envelope, write values back as plain JSONL:
-const c = pipe(
-  parseFile(),
-  r => r.value,
-  stringerToFile('output.jsonl')
-);
+const c = pipe(parseFile(), r => r.value, stringerToFile('output.jsonl'));
 await drain(c('input.jsonl'));
 ```
 
