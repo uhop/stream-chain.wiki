@@ -5,6 +5,25 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.2 — 2026-05-29
+
+**Patch release.** A correctness fix in the shared executor — source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines — plus removal of dead, undocumented runtime exports.
+
+### Fixed
+
+- **Source generators are released on abnormal termination.** `exec`'s generator driver (`nextGen`) left a source generator suspended at its `yield` when iteration ended abnormally — a downstream stage throwing, a consumer cancelling (for-await `break`), or a `stop`. Its `finally {}` never ran, so a resource-owning source leaked: `asyncBlockReader`'s `FileHandle` was never closed, and Node's GC finalizer later raised `ERR_INVALID_STATE: A FileHandle object was closed during garbage collection`. `nextGen` now calls `it.return()` on abnormal exit (awaited for an async generator) before re-throwing the original error — matching `for await…of`'s `AsyncIteratorClose` semantics, where the original error wins over any cleanup error. This affects the pure `pipe`/`drain` (`gen()`) path used by `parseFile()` and `stringerToFile()` on errors or early termination; the `asStream` / `asWebStream` paths already cleaned up via the Node `Duplex` / stream `destroy` lifecycle.
+
+### Removed
+
+- **Dead, undocumented runtime exports.** None were typed (all absent from the `.d.ts` surface) or reachable through a documented entry point:
+  - The legacy `gen.next` async-generator trampoline — `gen()` has been a push→pull bridge over the shared executor since 4.1.0; the trampoline was retained "for compatibility" but had no callers.
+  - The `fun.next` / `fun.collect` / `fun.asArray` attachments and their named exports — `fun.js` now exports `{fun}` only. The `collect` / `asArray` functions remain (used internally).
+  - The `exec.next` / `exec.flush` property attachments on the internal `exec` factory — the named `next` / `flush` exports (consumed by the four compositors) are unchanged.
+
+### Notes
+
+- Minor internal cleanup: one `catch {` (optional catch binding) where the error binding was already unused.
+
 ## 4.2.1 — 2026-05-29
 
 **Patch release.** Factory-bundled JSONL entry points — the ergonomic adapter surface `stream-json`'s JSONL needs to delegate here — plus a bugfix removing `checkedParse()`, which 4.2.0 exposed by mistake.
