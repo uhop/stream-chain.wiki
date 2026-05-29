@@ -5,6 +5,31 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.1 — 2026-05-29
+
+**Patch release.** Factory-bundled JSONL entry points — the ergonomic adapter surface `stream-json`'s JSONL needs to delegate here — plus a bugfix removing `checkedParse()`, which 4.2.0 exposed by mistake.
+
+### Added
+
+- **Factory-bundled JSONL entries** under `stream-chain/node/jsonl/` and `stream-chain/web/jsonl/`. Each is one factory that carries the substrate adapters as methods, so `jsonlParser.asStream(options)` / `jsonlParser.asWebStream(options)` (and the stringer equivalents) work without separately importing the suffixed `parserStream` / `parserWebStream` modules.
+  - `stream-chain/node/jsonl/parser.js` — `jsonlParser()` returns the `gen()` chain; `.asStream` (Node `Duplex`) and `.asWebStream` (Web pair) attached.
+  - `stream-chain/web/jsonl/parser.js` — browser-safe; `.asWebStream` only (never pulls in `node:stream`).
+  - `stream-chain/node/jsonl/stringer.js` — `jsonlStringer()` returns a Node `Transform`; `.asStream` is the factory itself, `.asWebStream` returns a Web `TransformStream`.
+  - `stream-chain/web/jsonl/stringer.js` — browser-safe; returns a Web `TransformStream`, `.asWebStream` is itself.
+  - Two curated barrels, `stream-chain/node/jsonl` and `stream-chain/web/jsonl`, export `{jsonlParser, jsonlStringer}` for the substrate (new `exports` keys back them).
+  - The option/item type names match `stream-json`'s — `JsonlParserOptions`, `JsonlItem`, `JsonlStringerOptions` — and a no-op `checkErrors?` option is accepted, so `stream-json`'s deprecated JSONL users can migrate by changing only the import specifier. See [jsonl § Factory-bundled entries](./jsonl#factory-bundled-entries) for the full surface and a migration table.
+- The four existing JSONL adapter modules now also export their option types (`ParserOptions`, `ParserWebStreamOptions`, `StringerOptions`, `StringerWebStreamOptions`), previously declared but un-exported.
+
+### Fixed
+
+- **Removed the standalone `checkedParse()` export** from `stream-chain/jsonl/parser.js`. It was exposed in 4.2.0 by mistake — it has no use case outside the parser module (used exactly once internally), and the bogus `arguments.length`-based public signature it shipped with was never exercised. It is inlined back into its single call site. The streaming parser, the `errorIndicator` API, and `ignoreErrors` are unaffected.
+
+### Notes
+
+- The bundled entries delegate to the existing adapter modules; no parsing/serialization logic is duplicated. The Web-flavored entries are covered by the browser-safety test (no `node:*` imports in their transitive graph).
+- Internal: the per-line JSONL parser was refactored to select its error-handling closure once up front (function-form vs constant `errorIndicator`, `ignoreErrors`, default) rather than re-checking per line — behavior is unchanged.
+- These entries exist primarily to unblock `stream-json`'s JSONL delegation: with the adapter surface matched, `stream-json` can repoint its JSONL re-exports here and eventually delete its own JSONL surface as an import-only swap.
+
 ## 4.2.0 — 2026-05-29
 
 **Minor release.** New JSONL file-edge components for local-file pipelines, a richer JSONL error-handling API absorbed from `stream-json`, and a `/core` chain string-source pass-through fix. Everything else is additive; the only borderline-breaking change is the `/core` chain no longer iterating a string input character-by-character.
