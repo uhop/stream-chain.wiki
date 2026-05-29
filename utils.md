@@ -23,6 +23,12 @@
   - [fixUtf8Stream()](#utilsfixutf8streamjs)
   - [lines()](#utilslinesjs)
   - [batch()](#utilsbatchjs)
+- Driving gen pipelines:
+  - [pipe()](#utilspipejs)
+  - [drain()](#utilsdrainjs)
+- Block I/O (Node-only):
+  - [asyncBlockReader()](#utilsasyncblockreaderjs)
+  - [asyncBlockWriter()](#utilsasyncblockwriterjs)
 
 # Node ↔ Web mapping
 

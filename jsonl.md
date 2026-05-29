@@ -13,6 +13,21 @@ The substrate-free `parser()` function works on both sides &mdash; lift it via `
 
 For reading from / writing to local files, the [file-edge composites](#file-edge-composites) (`parseFile` / `stringerToFile`) replace the `fs.createReadStream(...) → parserStream() → ...` and `... → stringerStream() → fs.createWriteStream(...)` patterns with a single fused pipeline that skips the per-chunk Transform/Writable boundaries &mdash; substantially faster for round-trip workloads.
 
+Sections on this page:
+
+- Parsers:
+  - [`jsonl/parser.js`](#jsonlparserjs) &mdash; substrate-free function pipeline; also exports `jsonlParser` (raw per-line factory) and `checkedParse` (standalone single-line parser).
+  - [`jsonl/parserStream.js`](#jsonlparserstreamjs) &mdash; Node `Duplex`.
+  - [`jsonl/parserWebStream.js`](#jsonlparserwebstreamjs) &mdash; Web Streams duplex pair.
+- Stringers:
+  - [`jsonl/stringer.js`](#jsonlstringerjs) &mdash; function-pipeline flushable (canonical building block).
+  - [`jsonl/stringerStream.js`](#jsonlstringerstreamjs) &mdash; Node `Transform`.
+  - [`jsonl/stringerWebStream.js`](#jsonlstringerwebstreamjs) &mdash; Web Streams `TransformStream`.
+- [File-edge composites](#file-edge-composites) (Node-only):
+  - [`jsonl/file/parser.js`](#jsonlfileparserjs) &mdash; `parseFile()`.
+  - [`jsonl/file/stringer.js`](#jsonlfilestringerjs) &mdash; `stringerToFile()`.
+  - [Supporting helpers](#supporting-helpers).
+
 # `jsonl/parser.js`
 
 This module defines the parser function: `parser([options])`. It takes an optional `options` object (or a reviver function directly, as a shorthand) and returns a function chain that parses [JSON Lines](https://jsonlines.org/) files. Emitted records are `{key, value}` where `key` is the zero-based input line index and `value` is the parsed object.
