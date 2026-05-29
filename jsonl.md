@@ -16,7 +16,7 @@ For reading from / writing to local files, the [file-edge composites](#file-edge
 Sections on this page:
 
 - Parsers:
-  - [`jsonl/parser.js`](#jsonlparserjs) &mdash; substrate-free function pipeline; also exports `jsonlParser` (raw per-line factory) and `checkedParse` (standalone single-line parser).
+  - [`jsonl/parser.js`](#jsonlparserjs) &mdash; substrate-free function pipeline; also exports `jsonlParser` (raw per-line factory).
   - [`jsonl/parserStream.js`](#jsonlparserstreamjs) &mdash; Node `Duplex`.
   - [`jsonl/parserWebStream.js`](#jsonlparserwebstreamjs) &mdash; Web Streams duplex pair.
 - Stringers:
@@ -46,10 +46,9 @@ Empty lines are dropped silently.
 
 The returned function is constructed with [gen()](./gen).
 
-Two raw exports complement the streaming form:
+A raw export complements the streaming form:
 
 - `jsonlParser(options?)` &mdash; the per-line factory without the `fixUtf8Stream → lines` input front. Use when chunks already arrive line-aligned and the standard front is unnecessary.
-- `checkedParse(input, reviver?, errorIndicator?)` &mdash; standalone single-line parser. Behaves exactly like `JSON.parse(input, reviver)` unless `errorIndicator` is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. Useful for one-off line parsing outside a pipeline.
 
 ## Examples
 
@@ -81,17 +80,6 @@ chain([
   parser({errorIndicator: (err, line) => ({_error: err.message, _line: line})}),
   rec => console.log(rec) // {key, value}; value is either parsed JSON or the error envelope
 ]);
-```
-
-Standalone single-line parsing with `checkedParse`:
-
-```js
-import {checkedParse} from 'stream-chain/jsonl/parser.js';
-
-checkedParse('{"a":1}'); // {a: 1}
-checkedParse('{bad', undefined, null); // null
-checkedParse('{bad', undefined, e => e.name); // 'SyntaxError'
-checkedParse('{bad'); // throws — no errorIndicator passed
 ```
 
 # `jsonl/parserStream.js`
