@@ -23,6 +23,7 @@ Sections on this page:
   - [`jsonl/stringer.js`](#jsonlstringerjs) &mdash; function-pipeline flushable (canonical building block).
   - [`jsonl/stringerStream.js`](#jsonlstringerstreamjs) &mdash; Node `Transform`.
   - [`jsonl/stringerWebStream.js`](#jsonlstringerwebstreamjs) &mdash; Web Streams `TransformStream`.
+- [Factory-bundled entries](#factory-bundled-entries) &mdash; one factory carrying `.asStream` / `.asWebStream`, plus `node/jsonl` & `web/jsonl` barrels.
 - [File-edge composites](#file-edge-composites) (Node-only):
   - [`jsonl/file/parser.js`](#jsonlfileparserjs) &mdash; `parseFile()`.
   - [`jsonl/file/stringer.js`](#jsonlfilestringerjs) &mdash; `stringerToFile()`.
@@ -244,6 +245,46 @@ const c = chain([
 ]);
 c.readable.pipeTo(destination);
 ```
+
+# Factory-bundled entries
+
+The modules above keep the substrates in separate files (`parser.js` is browser-safe; `parserStream.js` pulls in `node:stream`). If you'd rather have **one factory that carries the adapters as methods** &mdash; `jsonlParser.asStream(options)` / `jsonlParser.asWebStream(options)` &mdash; import a substrate-flavored entry:
+
+| Import                                | `factory()` returns   | `.asStream`   | `.asWebStream`        |
+| ------------------------------------- | --------------------- | ------------- | --------------------- |
+| `stream-chain/node/jsonl/parser.js`   | gen chain             | Node `Duplex` | Web pair              |
+| `stream-chain/web/jsonl/parser.js`    | gen chain             | &mdash;       | Web pair              |
+| `stream-chain/node/jsonl/stringer.js` | Node `Transform`      | itself        | Web `TransformStream` |
+| `stream-chain/web/jsonl/stringer.js`  | Web `TransformStream` | &mdash;       | itself                |
+
+The Node entries attach `.asStream`; the Web entries omit it (and never import `node:stream`), so they stay browser-safe. Each entry also re-exports the raw `jsonlParser` per-line factory; the parser option type is `JsonlParserOptions`, the item type `JsonlItem`, the stringer option type `JsonlStringerOptions`. A `checkErrors?: boolean` option is accepted on the parser as a documented no-op (the default path already throws on bad lines).
+
+```js
+import jsonlParser from 'stream-chain/node/jsonl/parser.js';
+import jsonlStringer from 'stream-chain/node/jsonl/stringer.js';
+
+const dup = jsonlParser.asStream(); // Node Duplex: text in, {key, value} out
+const web = jsonlStringer.asWebStream(); // Web TransformStream: objects in, JSONL text out
+```
+
+Two curated barrels bundle a substrate's pair under their canonical names:
+
+```js
+import {jsonlParser, jsonlStringer} from 'stream-chain/node/jsonl';
+import {jsonlParser, jsonlStringer} from 'stream-chain/web/jsonl';
+```
+
+### Migrating from stream-json
+
+stream-json's JSONL is a re-export of stream-chain's and is deprecated. Swap the import specifier &mdash; the call sites (`jsonlParser.asStream()`, etc.) are unchanged:
+
+| stream-json                         | stream-chain                          |
+| ----------------------------------- | ------------------------------------- |
+| `stream-json/core/jsonl/parser.js`  | `stream-chain/jsonl/parser.js` (pure) |
+| `stream-json/jsonl/parser.js`       | `stream-chain/node/jsonl/parser.js`   |
+| `stream-json/web/jsonl/parser.js`   | `stream-chain/web/jsonl/parser.js`    |
+| `stream-json/jsonl/stringer.js`     | `stream-chain/node/jsonl/stringer.js` |
+| `stream-json/web/jsonl/stringer.js` | `stream-chain/web/jsonl/stringer.js`  |
 
 # File-edge composites
 
