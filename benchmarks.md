@@ -32,7 +32,7 @@ Head-to-head `gen()` vs `fun()` without stream machinery. Isolates the cost of t
 
 ### `bench/gen-opt.js`
 
-Tests function-list inlining in `gen()`: flat list vs nested-and-inlined vs nested-with-`clearFunctionList()`. The first two should match; the third shows the cost of *not* inlining.
+Tests function-list inlining in `gen()`: flat list vs nested-and-inlined vs nested-with-`clearFunctionList()`. The first two should match; the third shows the cost of _not_ inlining.
 
 ### `bench/fun-opt.js`
 
@@ -73,7 +73,7 @@ Compares Node's `StringDecoder` against the WHATWG `TextDecoder` on the hot path
 `parseFile` / `stringerToFile` (gen-based, file I/O fused into the pipeline) vs the legacy `fs.createReadStream + parserStream` and `chain + stringerStream + createWriteStream` arrangement. Three meaningful shapes:
 
 - **`parse:`** &mdash; drain every record to an external `for await` / `Writable`. Dominated by the per-token gen async-bridge cost; the Node-streams variant wins because its `Writable` runs inside Node's native machinery.
-- **`parse-work:`** &mdash; same work but the accumulator lives *inside* the pipeline as a reducer stage. No external token consumer; the gen-fused executor wins because the bridge sees no traffic.
+- **`parse-work:`** &mdash; same work but the accumulator lives _inside_ the pipeline as a reducer stage. No external token consumer; the gen-fused executor wins because the bridge sees no traffic.
 - **`roundtrip:`** &mdash; read, pass through, write back. The streams variant pays per-chunk Transform/Writable boundary overhead at each stage; `parseFile + stringerToFile` compose into one fused executor with the file handles as the only I/O edges.
 
 Fixture: 50k JSONL rows (~6 MB) generated to a per-process tmpdir at module load.

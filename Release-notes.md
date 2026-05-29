@@ -5,6 +5,51 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.0 — 2026-05-29
+
+**Minor release.** New JSONL file-edge components for local-file pipelines, a richer JSONL error-handling API absorbed from `stream-json`, and a `/core` chain string-source pass-through fix. Everything else is additive; the only borderline-breaking change is the `/core` chain no longer iterating a string input character-by-character.
+
+### Added
+
+- **JSONL file-edge composites** under `stream-chain/jsonl/file/` (Node-only).
+  - `parseFile(options)` — returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally composes [`asyncBlockReader`](./utils#utilsasyncblockreaderjs) with the standard [JSONL parser](./jsonl#jsonlparserjs); forwards all parser options.
+  - `stringerToFile(path, options)` — returns a `gen()` pipeline shaped as `(value) => AsyncGenerator<never>`. Terminal sink that composes the [function-pipeline `stringer`](./jsonl#jsonlstringerjs) with [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs); the writer's flushable `final()` closes the file handle on flush.
+  - Drop straight into `chain([...])` (the chain factory wraps them into one fused `asStream` internally), or drive directly with `pipe(...)` + `drain(...)` for the substrate-free `gen` path. See [jsonl § File-edge composites](./jsonl#file-edge-composites) for the full story and `bench/jsonl-file.js` for the round-trip numbers.
+
+- **JSONL `errorIndicator` API** on `parser({...})`, `parserStream`, and `parserWebStream`. Presence-checked (`'errorIndicator' in options`), so `errorIndicator: undefined` is meaningful and distinct from "not set":
+  - `errorIndicator: undefined` — drop bad lines without bumping the line counter (sequential keys).
+  - `errorIndicator: null` (or any constant) — emit the value in place of the failed line, counter bumps.
+  - `errorIndicator: (error, input, reviver) => unknown` — function form; return value replaces the line, `undefined` return drops without bumping.
+  - The legacy `ignoreErrors: true` shortcut is preserved unchanged for backwards compatibility (drops but the counter bumps every line → gappy keys). `errorIndicator` wins when both are set.
+
+- **Raw `jsonlParser(options?)`** — per-line factory without the `fixUtf8Stream → lines` input front. For callers whose chunks already arrive line-aligned. Parallels stream-json's `jsonParser` raw export.
+
+- **Standalone `checkedParse(input, reviver?, errorIndicator?)`** — single-line parser. Behaves exactly like `JSON.parse(input, reviver)` unless `errorIndicator` is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. `arguments.length < 3` is what distinguishes "omitted-indicator throws" from "explicit `undefined` catches".
+
+- **Function-pipeline JSONL `stringer`** at `src/jsonl/stringer.js`. Flushable; canonical building block alongside the existing Transform / TransformStream variants. Same options as [`stringerStream`](./jsonl#jsonlstringerstreamjs).
+
+- **Supporting helpers** in `src/utils/`:
+  - [`pipe(...stages)`](./utils#utilspipejs) — one-shot single-value driver for a `gen` pipeline. Runs `g(value)` then `g(none)` so flushable sinks close. Substrate-free.
+  - [`drain(asyncIter)`](./utils#utilsdrainjs) — awaits an async iterable, returns its last yielded value. Standard way to await a `pipe(...)(value)` whose output you don't otherwise want.
+  - [`asyncBlockReader(options?)`](./utils#utilsasyncblockreaderjs) — Node-only `(path) => AsyncGenerator<string>` over `fs/promises.open` + `StringDecoder('utf8')`.
+  - [`asyncBlockWriter(path, options?)`](./utils#utilsasyncblockwriterjs) — Node-only flushable that buffers and writes fixed-size blocks via `fileHandle.write`, closing the handle on flush.
+
+### Fixed
+
+- **`/core` chain string-source iteration footgun.** `chain([…])('input.json')` previously walked `'i','n','p',…` into the first stage because strings carry a `Symbol.iterator` and `/core`'s outer `for await (const v of input) yield* g(v)` happily iterated them. The driver now passes strings through as a single value, and the same check carves out other non-iterables (numbers, booleans, plain objects, …) so they don't throw on `for await` either. Arrays, generators, async iterables, `Map`, `Set` still iterate as before; `null` / `undefined` still yield empty. Borderline-breaking — anyone relying on per-character iteration of a string source loses it (the explicit replacement is `[...'hello']`). Surfaced 2026-05-28 wiring stream-json's `parseFile`.
+
+- **Empty JSONL lines** now dropped silently across all parser variants. Was: `JSON.parse('')` threw without `ignoreErrors` set. This is part of the `errorIndicator` work and applies uniformly to `parser` / `parserStream` / `parserWebStream` regardless of which error-handling option (if any) is set.
+
+### Notes
+
+- **Bench.** `bench/jsonl-file.js` (50k JSONL rows fixture, `nano-bench` driven) compares the new file-edge components against the equivalent `fs.createReadStream + parserStream + … + stringerStream + fs.createWriteStream` arrangement. Round-trip is ~40% faster; parse-with-in-pipeline-work is ~10% faster; parse-and-drain-externally is ~20% slower (the per-token gen async-bridge cost — same lesson as the sink-placement principle stream-json saw in its 2026-05-28 file-edge bench). See the bench header for which shape applies to which workload.
+
+- **stream-json proxy unblocked.** The `errorIndicator` / `checkedParse` API absorption makes stream-json's `src/core/jsonl/parser.js` a candidate to collapse to a proxy re-export of stream-chain's parser plus a couple of aliases. The stream-json side ships when its peerdep is bumped to `^4.2.0` (separate session).
+
+- **Helpers duplicated for now.** `pipe`, `drain`, `asyncBlockReader`, and `asyncBlockWriter` are intentionally mirrored between stream-chain and stream-json so each package stays self-contained. A future stream-json cleanup will collapse its copies into re-exports from stream-chain.
+
+- **Docs lead.** README gained a new "JSONL" section with a `chain()`-based round-trip example, `wiki/jsonl.md` grew a "File-edge composites" section, `wiki/utils.md` grew "Driving gen pipelines" and "Block I/O (Node-only)" sections, `wiki/benchmarks.md` was rewritten to match the actual `bench/` contents, and `wiki/Home.md` index links the new helpers and components.
+
 ## 4.1.1 — 2026-05-24
 
 **Patch release.** A performance release: the four compositors now share one
