@@ -26,6 +26,12 @@ Making processing pipelines appears to be easy: just chain functions one after a
 
 While many API improvements were made to make streams easy to use, in reality, a lot of boilerplate is required when creating a pipeline. `stream-chain` eliminates many of them helping to keep your programs uncluttered and beautiful.
 
+# Search
+
+🔍 **[Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)** &mdash; full-text search over every page (titles and body text).
+
+> The link opens GitHub's search with the box already filled in as `repo:uhop/stream-chain` and the **Wikis** tab selected. Type your terms _after_ the existing text &mdash; e.g. `repo:uhop/stream-chain webStreamPuller`. **Keep the `repo:uhop/stream-chain` part** &mdash; it scopes the search to this wiki; deleting it searches all of GitHub instead. Search is case-insensitive; wrap multi-word phrases in quotes (`"async iterable"`). A GitHub wiki can't host an in-page search box, so this is the native way to search.
+
 # Documentation
 
 - [Intro by examples](./Intro) &mdash; see what it can do!

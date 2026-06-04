@@ -1,5 +1,7 @@
 <!-- markdownlint-disable first-line-heading -->
 
+🔍 [Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)
+
 ### stream-chain 4.x
 
 - [Intro by examples](Intro)
