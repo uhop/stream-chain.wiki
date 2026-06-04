@@ -2,9 +2,8 @@
 
 🔍 [Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)
 
-### stream-chain 2.x
+### [stream-chain 2.x](V2-@-Home)
 
-- [Home (2.x)](V2-@-Home)
 - [Intro by examples](V2-Intro)
 - [Chain](V2-Chain)
 - [defs](V2-defs)
