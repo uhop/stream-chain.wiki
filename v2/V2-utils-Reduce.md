@@ -4,7 +4,7 @@ _(Since 2.2.0)_
 
 It is returned by `require('stream-chain/utils/Reduce')` and it is based on [Writable](https://nodejs.org/api/stream.html#stream_writable_streams). Being `Writable` it always terminates a pipeline and do not produce any items.
 
-Check out its sister utilities: [fold()](<./V2-utils-fold()>) and [scan()](<./V2-utils-scan()>). API-wise it is very similar to [fold()](<./V2-utils-fold()>).
+Check out its sister utilities: [fold()](<V2-utils-fold()>) and [scan()](<V2-utils-scan()>). API-wise it is very similar to [fold()](<V2-utils-fold()>).
 
 # Constructor: `Reduce(options)`
 

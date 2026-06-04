@@ -1,10 +1,10 @@
 _(Since 2.2.0)_
 
-`scan()` takes and combines them using a reduce function supplied by a user passing through the latest (running) value of an accumulator unlike [fold()](<./V2-utils-fold()>), which passes it through only once when a stream ends.
+`scan()` takes and combines them using a reduce function supplied by a user passing through the latest (running) value of an accumulator unlike [fold()](<V2-utils-fold()>), which passes it through only once when a stream ends.
 
 It is returned by `require('stream-chain/utils/scan')` and it is based on [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform).
 
-Check out its sister utilities: [fold()](<./V2-utils-fold()>) and [Reduce](./V2-utils-Reduce). API-wise it is a twin of [fold()](<./V2-utils-fold()>).
+Check out its sister utilities: [fold()](<V2-utils-fold()>) and [Reduce](V2-utils-Reduce). API-wise it is a twin of [fold()](<V2-utils-fold()>).
 
 # Factory function: `scan(options, initial)`
 

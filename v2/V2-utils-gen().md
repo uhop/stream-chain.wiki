@@ -1,22 +1,24 @@
 _(Since 2.2.0)_
 
-`comp()` chains functions provided as arguments and wraps the result in a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream. Functions in a list are efficiently wired together without using streams making the whole construct more performant.
+`gen()` chains functions provided as arguments and wraps the result in a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream. Functions in a list are efficiently wired together without using streams making the whole construct more performant.
 
-The current version of `comp()` is based on [asFun()](<./V2-utils-asFun()>).
+The current version of `gen()` is based on [asGen()](<V2-utils-asGen()>).
 
-The better alternative to `comp()` is [gen()](<./V2-utils-gen()>). Please consider using it if you target Node 10 and up. In general, both `gen()` and `comp()` are designed to be drop-in replacements of each other.
+`gen()` requires Node 10 and up. If you target Node 8, please consider [comp()](<V2-utils-comp()>). In general, both `gen()` and `comp()` are designed to be drop-in replacements of each other.
 
-# Factory function: `comp(...fns)`
+# Factory function: `gen(...fns)`
 
 This function takes functions (including asynchronous functions, generators, and asynchronous generators), filters out all falsy values, and if the resulting array is not empty connects them together and wraps them in a [Transform](https://nodejs.org/api/stream.html#stream_class_stream_transform) stream. Otherwise, it returns `null`.
 
-Special values described in [Chain](./V2-Chain) are recognized:
+Special values described in [Chain](V2-Chain) are recognized:
 
-- [none](./V2-Chain#none)
-- [final(value)](./V2-Chain#finalvalue)
-- [many(array)](./V2-Chain#manyarray)
+- [none](V2-Chain#none)
+- [final(value)](V2-Chain#finalvalue)
+- [many(array)](V2-Chain#manyarray)
 
-The final value will be sanitized according to rules defined in [Chain.sanitize()](./V2-Chain#sanitizevalue-stream).
+The final value will be sanitized according to rules defined in [Chain.sanitize()](V2-Chain#sanitizevalue-stream).
+
+`many()` and `none` are superficial in the context of generators and supported mostly for backward compatibility. Generators can naturally return multiple values or no values at all.
 
 # Examples
 
@@ -24,10 +26,10 @@ A trivial example:
 
 ```js
 const {chain, none} = require('stream-chain');
-const comp = require('stream-chain/utils/comp');
+const gen = require('stream-chain/utils/gen');
 
 const pipeline1 = chain([
-  comp(
+  gen(
     x => x * x,
     x => x + 1,
     x => (x % 2 ? none : x)
@@ -52,7 +54,7 @@ More contrived example:
 
 ```js
 const family = chain([
-  comp(
+  gen(
     async person => {
       // add supplimental information
       const extra = await getExtraDataFromDB(person.id);

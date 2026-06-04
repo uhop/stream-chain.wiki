@@ -111,7 +111,7 @@ Restrictions on returned values:
 
 _Since 2.1.0_
 
-It is expected to be an array of regular functions (no asynchronous functions, no generators &mdash; if you want to combine those too use [comp()](<./V2-utils-comp()>)). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
+It is expected to be an array of regular functions (no asynchronous functions, no generators &mdash; if you want to combine those too use [comp()](<V2-utils-comp()>)). They can return any values, but the return of a final function is a subject to interpretation as a solitary regular function (see above). The final value cannot be a `Promise` nor a generator object &mdash; it will be passed to a stream as is.
 
 #### Returned value: `Chain.none`
 
@@ -192,7 +192,7 @@ The following static properties are available:
 
 All of them are documented below.
 
-Additionally, the following properties are imported from [defs](./V2-defs) module:
+Additionally, the following properties are imported from [defs](V2-defs) module:
 
 - _(since 2.2.0)_ `none`,
 - _(since 2.1.0)_ `final(value)`,
@@ -202,7 +202,7 @@ Additionally, the following properties are imported from [defs](./V2-defs) modul
 - _(since 2.2.0)_ `isMany(value)`,
 - _(since 2.2.0)_ `getManyValues(value)`
 
-While the module itself was added in 2.2.0, `final()` and `many()` were defined in `Chain` directly. Presently all these properties are documented in [defs](./V2-defs).
+While the module itself was added in 2.2.0, `final()` and `many()` were defined in `Chain` directly. Presently all these properties are documented in [defs](V2-defs).
 
 ## `chain(fns[, options)`
 
@@ -253,4 +253,4 @@ _(since 2.2.0)_ It is a procedure, which puts a value into a stream using the st
 
 Presently it interprets arrays as a wrapper for multiple values (the deprecated functionality).
 
-Node streams assign a special meaning to `undefined` and `null`, so these values cannot possibly go the streaming infrastructure and cannot be used unwrapped. Yet they are perfectly legal inside [comp()](<./V2-utils-comp()>) pipes.
+Node streams assign a special meaning to `undefined` and `null`, so these values cannot possibly go the streaming infrastructure and cannot be used unwrapped. Yet they are perfectly legal inside [comp()](<V2-utils-comp()>) pipes.

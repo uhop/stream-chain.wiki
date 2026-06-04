@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-**This is the home of the 4.x version.** Upgrading from 3.x? See the [Migration guide](./Migration-V3-to-V4). The home for 2.x can be found [here](./V2-@-Home).
+**This is the home of the 4.x version.** Upgrading from 3.x? See the [Migration guide](./Migration-V3-to-V4). The home for 2.x can be found [here](V2-@-Home).
 
 # Dashboard
 
