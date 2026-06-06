@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-`stream-chain` is built for huge data, so performance is a first-class concern. [Concepts &mdash; How performance shaped this](./Concepts#how-performance-shaped-this) explains *why* the toolkit has the shape it does; this page is the practical companion: how to write pipelines that stay on the fast path, how to package reusable components so they fuse instead of fighting each other, and how to pick a substrate. None of this is micro-optimisation for its own sake &mdash; on a stream of billions of records, a small per-record cost compounds into hours.
+`stream-chain` is built for huge data, so performance is a first-class concern. [Concepts &mdash; How performance shaped this](./Concepts#how-performance-shaped-this) explains _why_ the toolkit has the shape it does; this page is the practical companion: how to write pipelines that stay on the fast path, how to package reusable components so they fuse instead of fighting each other, and how to pick a substrate. None of this is micro-optimisation for its own sake &mdash; on a stream of billions of records, a small per-record cost compounds into hours.
 
 # Measure, don't guess
 
@@ -14,13 +14,13 @@ Performance here is empirical, not folklore. The repository ships a [benchmark s
 A stage can be a plain function or a generator (see [Concepts](./Concepts)). They are not equal in cost:
 
 - A **plain function** &mdash; even an `async` one &mdash; is the fast path.
-- A **generator** pays the async-iteration protocol (a promise per `.next()`, a `for await` step) on *every* item, whether or not it fans out. That cost buys laziness and composability as an async iterable; it does not buy throughput.
+- A **generator** pays the async-iteration protocol (a promise per `.next()`, a `for await` step) on _every_ item, whether or not it fans out. That cost buys laziness and composability as an async iterable; it does not buy throughput.
 
-So write stages as plain functions by default, and keep them plain even when they need to drop or multiply records: return `chain.none` to drop and `chain.many([...])` to fan out, rather than switching the stage to a generator. One limit to respect: **`chain.many()` collects its outputs into an array held in memory**, so it is strictly for *bounded* fan-out &mdash; a handful of values per input that you know stays small. It is not a stream and must never be treated as one: if a single input can fan out to a large or unbounded number of outputs, a `many()` balloons memory and can spiral out. Use a generator stage there instead &mdash; it yields outputs one at a time and never accumulates, which is exactly when a generator earns its async-iteration cost. Evidence: `bench/gen-fun.js` (generator vs function, no streams) and `bench/gen-fun-stream.js`.
+So write stages as plain functions by default, and keep them plain even when they need to drop or multiply records: return `chain.none` to drop and `chain.many([...])` to fan out, rather than switching the stage to a generator. One limit to respect: **`chain.many()` collects its outputs into an array held in memory**, so it is strictly for _bounded_ fan-out &mdash; a handful of values per input that you know stays small. It is not a stream and must never be treated as one: if a single input can fan out to a large or unbounded number of outputs, a `many()` balloons memory and can spiral out. Use a generator stage there instead &mdash; it yields outputs one at a time and never accumulates, which is exactly when a generator earns its async-iteration cost. Evidence: `bench/gen-fun.js` (generator vs function, no streams) and `bench/gen-fun-stream.js`.
 
 # Keep stages synchronous when they can be
 
-`await` is a per-item tax. `stream-chain`'s executor is *sync-when-possible* &mdash; a stage that returns a plain value never touches the promise machinery &mdash; but it can only stay synchronous if your function does. Two habits keep the hot path sync:
+`await` is a per-item tax. `stream-chain`'s executor is _sync-when-possible_ &mdash; a stage that returns a plain value never touches the promise machinery &mdash; but it can only stay synchronous if your function does. Two habits keep the hot path sync:
 
 - **Don't mark a stage `async` unless it actually awaits.** An `async` function that merely returns a value still wraps it in a resolved promise and re-enters the event loop.
 - **Hoist async work out of the per-record path.** If every record does the same lookup, do it once upstream (in bulk) and pass the result down, instead of `await`-ing per record.
@@ -29,14 +29,14 @@ The cost is real but bounded: when a stage genuinely awaits, the sync-when-possi
 
 # Let `chain()` fuse your functions
 
-[chain()](<./chain()>) groups *runs of consecutive functions* into a single fused [gen()](./gen) segment, so a block of function stages runs with no stream machinery between them. Every stream you interleave breaks that run and forces a substrate boundary &mdash; real, measurable overhead (`bench/chain-1-stage.js` vs `bench/chain-2-stage.js` isolates exactly one extra boundary).
+[chain()](<./chain()>) groups _runs of consecutive functions_ into a single fused [gen()](./gen) segment, so a block of function stages runs with no stream machinery between them. Every stream you interleave breaks that run and forces a substrate boundary &mdash; real, measurable overhead (`bench/chain-1-stage.js` vs `bench/chain-2-stage.js` isolates exactly one extra boundary).
 
 Two practical consequences:
 
 - **Don't gratuitously wrap a function in [asStream()](./asStream).** A bare function in the array fuses; the same function wrapped as a stream becomes its own boundary.
 - **Keep your function stages contiguous.** Order the pipeline so the per-record transforms sit together and fuse, with streams confined to the ends (see "Streams at the edges" below).
 
-**Fuse trivial functions yourself.** `chain()` removes the *stream* boundaries between functions, but each function is still its own call. The lowest-hanging fruit is to merge trivial transforms by hand: `[x => 2 * x, x => x + 1]` does the same work as the faster `[x => 2 * x + 1]`. The saved call is a small but real per-record cost.
+**Fuse trivial functions yourself.** `chain()` removes the _stream_ boundaries between functions, but each function is still its own call. The lowest-hanging fruit is to merge trivial transforms by hand: `[x => 2 * x, x => x + 1]` does the same work as the faster `[x => 2 * x + 1]`. The saved call is a small but real per-record cost.
 
 This is a judgement call, not a rule. Keep stages as small, separate blocks &mdash; and skip the hand-fusion &mdash; when:
 
@@ -48,9 +48,9 @@ Hand-fuse the hot, trivial stages; leave the rest readable and let `chain()` han
 
 # Package reusable components as functional pipelines
 
-When you build a *reusable, multi-stage* component, the highest-leverage performance decision is how you package it &mdash; because it decides whether the component fuses into a consumer's pipeline or imposes a boundary they cannot remove.
+When you build a _reusable, multi-stage_ component, the highest-leverage performance decision is how you package it &mdash; because it decides whether the component fuses into a consumer's pipeline or imposes a boundary they cannot remove.
 
-Package it as a **functional pipeline** &mdash; a [gen()](./gen) (or [fun()](./fun)) over its internal stages &mdash; not as a pre-materialised stream. Every `gen()` / `fun()` result carries its flat function list (its `fList`), so when a consumer drops your component into a [chain()](<./chain()>), `chain()` pulls that list out and merges your component's internal stages *and* the consumer's own functions into one fused segment. Your component's internals never impose a stream boundary on the consumer's code. (The mechanism is described in [Concepts](./Concepts); as a component author you just build with `gen()`, and fusion happens for free.)
+Package it as a **functional pipeline** &mdash; a [gen()](./gen) (or [fun()](./fun)) over its internal stages &mdash; not as a pre-materialised stream. Every `gen()` / `fun()` result carries its flat function list (its `fList`), so when a consumer drops your component into a [chain()](<./chain()>), `chain()` pulls that list out and merges your component's internal stages _and_ the consumer's own functions into one fused segment. Your component's internals never impose a stream boundary on the consumer's code. (The mechanism is described in [Concepts](./Concepts); as a component author you just build with `gen()`, and fusion happens for free.)
 
 **Reference: stream-json's JSON parser.** Shown as an illustration of the technique &mdash; not a dependency you need. Its core is, in essence:
 
@@ -66,13 +66,13 @@ The parser packs a UTF-8 fixer and the JSON tokenizer/assembler into one `gen()`
 import chain from 'stream-chain';
 
 const pipeline = chain([
-  parser(),                                          // tokenise + assemble
-  record => (record.active ? record : chain.none),   // your filter
-  record => ({...record, rate: lookup(record.id)})   // your enrich
+  parser(), // tokenise + assemble
+  record => (record.active ? record : chain.none), // your filter
+  record => ({...record, rate: lookup(record.id)}) // your enrich
 ]);
 ```
 
-and the parser's *internal* stages fuse together with the filter and the enrich into a single segment &mdash; there is no stream boundary between the tokenizer and your filter. Packaging the parser this way is a large part of what makes JSON processing fast (`stream-json/src/core/parser.js`).
+and the parser's _internal_ stages fuse together with the filter and the enrich into a single segment &mdash; there is no stream boundary between the tokenizer and your filter. Packaging the parser this way is a large part of what makes JSON processing fast (`stream-json/src/core/parser.js`).
 
 **Offer a materialised variant too.** Consumers who want a standalone, stream-to-stream component &mdash; to `.pipe()` between two Node streams &mdash; still need one. Ship both: the functional pipeline as the default, plus an `.asStream` / `.asWebStream` form, exactly as stream-json does (`parserStream = parser.asStream`):
 
@@ -87,7 +87,7 @@ export const parseRecords = opts => gen(decode(opts), tokenize(opts), assemble(o
 parseRecords.asStream = opts => asStream(parseRecords(opts), {objectMode: true});
 ```
 
-**Caveat:** fusion only crosses `gen()` / `fun()` / `chain()` wrappers &mdash; the `fList` carriers. A raw `Transform` stream dropped into the middle of a chain is an opaque boundary that cannot be fused, whatever surrounds it. If you want a component to fuse, build it from functions and generators, not from `Transform` subclasses. The function-list inlining itself is benchmarked in `bench/gen-opt.js` / `bench/fun-opt.js`: a flat list and a fused nested list match, while a *non*-inlined nested list is measurably slower.
+**Caveat:** fusion only crosses `gen()` / `fun()` / `chain()` wrappers &mdash; the `fList` carriers. A raw `Transform` stream dropped into the middle of a chain is an opaque boundary that cannot be fused, whatever surrounds it. If you want a component to fuse, build it from functions and generators, not from `Transform` subclasses. The function-list inlining itself is benchmarked in `bench/gen-opt.js` / `bench/fun-opt.js`: a flat list and a fused nested list match, while a _non_-inlined nested list is measurably slower.
 
 # Streams at the edges, functions in the middle
 
@@ -97,7 +97,7 @@ Streams earn their cost at two jobs: interfacing with byte/text I/O (files, sock
 source stream --> [ one fused block of functions ] --> sink stream
 ```
 
-The JSONL file-edge composites are this pattern made concrete: `parseFile()` and `stringerToFile()` fold the file handles into the pipeline as the *only* I/O edges and fuse everything else into one executor (`bench/jsonl-file.js`, the `roundtrip:` case; see [JSONL](./jsonl)).
+The JSONL file-edge composites are this pattern made concrete: `parseFile()` and `stringerToFile()` fold the file handles into the pipeline as the _only_ I/O edges and fuse everything else into one executor (`bench/jsonl-file.js`, the `roundtrip:` case; see [JSONL](./jsonl)).
 
 # Pick the leanest substrate
 
@@ -107,9 +107,9 @@ The same pipeline runs on three substrates ([Concepts](./Concepts)); pick the le
 - **`stream-chain` / `stream-chain/node`** &mdash; Node streams; the fastest stream substrate today for server-side work.
 - **`stream-chain/web`** &mdash; Web Streams; portable and browser-safe, but currently slower &mdash; a default `highWaterMark` of 1 makes every output enqueue hit backpressure (`bench/raw-streams.js` establishes the substrate floor; the `web` vs `node` benches show the gap).
 
-`/node` and `/web` are interchangeable in *concept*, not by a rename &mdash; and that interchangeability is deliberately engineered *at the `chain()` level*. Everything you express *inside* `chain([...])` &mdash; the same functions, `none` / `many` / `stop`, generators, the same property surface &mdash; ports unchanged. What does **not** port is the wiring *around* the chain: the two hand back genuinely different stream types, with different APIs and execution models &mdash; a Node `Duplex` (`.pipe()`, EventEmitter) versus a Web `{readable, writable}` pair (`.pipeThrough()` / `.pipeTo()`, readers and writers). Feeding the chain and, especially, *consuming* it &mdash; reacting to completion, errors, the next chunk &mdash; is substrate-specific and becomes your job when you switch. The way out is to keep that work *inside* `chain()` too: consume through the chain (for instance, a terminal function as the last stage) and you stay on the portable side. So budget for a real port of the surrounding stream code, not a find-and-replace.
+`/node` and `/web` are interchangeable in _concept_, not by a rename &mdash; and that interchangeability is deliberately engineered _at the `chain()` level_. Everything you express _inside_ `chain([...])` &mdash; the same functions, `none` / `many` / `stop`, generators, the same property surface &mdash; ports unchanged. What does **not** port is the wiring _around_ the chain: the two hand back genuinely different stream types, with different APIs and execution models &mdash; a Node `Duplex` (`.pipe()`, EventEmitter) versus a Web `{readable, writable}` pair (`.pipeThrough()` / `.pipeTo()`, readers and writers). Feeding the chain and, especially, _consuming_ it &mdash; reacting to completion, errors, the next chunk &mdash; is substrate-specific and becomes your job when you switch. The way out is to keep that work _inside_ `chain()` too: consume through the chain (for instance, a terminal function as the last stage) and you stay on the portable side. So budget for a real port of the surrounding stream code, not a find-and-replace.
 
-**Consuming a chain: prefer the portable forms.** Reading a chain's output is the most common place substrate-specificity leaks in. A terminal function as the last stage, or async iteration (`for await...of`), reads the same on every substrate; `.on('data')` is Node-only &mdash; Web Streams have no `data` event, so there you use a reader, `pipeTo` / `pipeThrough`, or [webStreamPuller](./webStreamPuller) (Node also has [streamPuller](./streamPuller)). Prefer the portable forms unless you specifically need a substrate's native interface. Whether a terminal function is also *faster* than event-based consumption we have not benchmarked &mdash; treat this as a portability choice, not a performance one (yet).
+**Consuming a chain: prefer the portable forms.** Reading a chain's output is the most common place substrate-specificity leaks in. A terminal function as the last stage, or async iteration (`for await...of`), reads the same on every substrate; `.on('data')` is Node-only &mdash; Web Streams have no `data` event, so there you use a reader, `pipeTo` / `pipeThrough`, or [webStreamPuller](./webStreamPuller) (Node also has [streamPuller](./streamPuller)). Prefer the portable forms unless you specifically need a substrate's native interface. Whether a terminal function is also _faster_ than event-based consumption we have not benchmarked &mdash; treat this as a portability choice, not a performance one (yet).
 
 # Backpressure and `highWaterMark`
 
@@ -117,7 +117,7 @@ Backpressure is what keeps memory flat; do not trade it away for throughput. The
 
 # Interoperating with Node's `pipeline()` / `compose()`
 
-`stream-chain` predates Node's own stream-composition tooling and is not a reimplementation of it &mdash; the two arrived independently. Node *now* ships [`stream.pipeline()`](https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback), `compose()`, and `finished()`; where they overlap with `chain()`, they interoperate cleanly rather than compete. A `chain()` result is a standard `Duplex`, so it drops straight into `pipeline()` as one stage, and an older `.pipe()` arrangement can be rewritten with `pipeline()` for its error-and-cleanup handling:
+`stream-chain` predates Node's own stream-composition tooling and is not a reimplementation of it &mdash; the two arrived independently. Node _now_ ships [`stream.pipeline()`](https://nodejs.org/api/stream.html#streampipelinesource-transforms-destination-callback), `compose()`, and `finished()`; where they overlap with `chain()`, they interoperate cleanly rather than compete. A `chain()` result is a standard `Duplex`, so it drops straight into `pipeline()` as one stage, and an older `.pipe()` arrangement can be rewritten with `pipeline()` for its error-and-cleanup handling:
 
 ```js
 import {pipeline} from 'node:stream/promises';
@@ -131,7 +131,7 @@ A stability caveat, current as of this writing (Node 26): of the three, **`compo
 
 # Where to go next
 
-- **[Concepts](./Concepts)** &mdash; the model and *why* performance shaped it.
+- **[Concepts](./Concepts)** &mdash; the model and _why_ performance shaped it.
 - **[Benchmarks](./benchmarks)** &mdash; the full benchmark catalogue and how to run it.
 - **[chain()](<./chain()>)** &mdash; the factory and every return-value rule.
 - **[gen()](./gen)** / **[fun()](./fun)** &mdash; the functional pipelines you package components with.
