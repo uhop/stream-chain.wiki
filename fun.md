@@ -6,6 +6,8 @@ single input instead of yielding them one at a time.
 
 # `fun(...fns)`
 
+Functions run **left to right**, the same order as [gen()](./gen) &mdash; the value flows through them in array order (`fun(f, g, h)` applies `f`, then `g`, then `h`).
+
 The differences with `gen()` are:
 
 - It returns a function instead of an asynchronous generator function. For purely synchronous pipelines it returns a synchronous result; for asynchronous pipelines it returns a `Promise`.

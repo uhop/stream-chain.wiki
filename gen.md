@@ -16,6 +16,8 @@ import gen from 'stream-chain/gen.js';
 
 The function takes a variable number of functions and returns an asynchronous generator function.
 
+Functions run **left to right** &mdash; the value flows through them in array order, so `gen(f, g, h)` applies `f`, then `g`, then `h` (for a single plain value, `gen(f, g, h)(x)` produces `h(g(f(x)))`).
+
 Instead of a function you can use an array &mdash; all arrays will be flattened and their elements
 will be included verbatim. All falsy values will be simply ignored.
 

@@ -66,7 +66,7 @@ The generator is the *pure* expression of the model. So why write a plain functi
 
 Two more, for advanced control (they work only inside [gen()](./gen) / [fun()](./fun) segments, not raw streams):
 
-- **`chain.finalValue(x)`** &mdash; use `x` as the chain's final value; it is not passed to the rest of the chain.
+- **`chain.finalValue(x)`** &mdash; emit `x` and skip the remaining stages of the block: the way to **short-circuit** a function pipeline when a stage hits an error or a sentinel (it is not passed to the rest of the chain).
 - **`chain.stop`** &mdash; stop the pipeline early (useful for terminating otherwise-infinite sources).
 
 Any stage may also be `async` (return a `Promise`) &mdash; the pipeline waits for it, holding backpressure while it does.
