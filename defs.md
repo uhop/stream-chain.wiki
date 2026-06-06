@@ -26,25 +26,27 @@ values only**. They must NOT yield any of the special markers below:
   end of the generator body). `return;` ends the generator cleanly.
 - `defs.many(...)` &mdash; the whole point of a generator is to produce
   multiple values; yield each one separately.
-- `defs.finalValue(...)` &mdash; yield the final value and then `return;`.
-  (Note: this only ends the inner generator. To skip remaining functions
-  in the chain, use `finalValue` from a **regular** function, not a
-  generator.)
+- `defs.finalValue(...)` &mdash; meaningful only as a **regular** function's
+  return value (there it emits the value and skips the rest of the block).
+  In a generator, yield the last value and `return;`.
 
-The same applies to values produced by `defs.many(...)`: the array passed
-to `many()` should contain plain values, not other special markers
-(no nested `many(...)`, no `stop`, no `finalValue(...)`).
+The same applies to the contents of `defs.many(...)`: the array passed to
+`many()` must hold plain values only &mdash; no nested `many(...)`, and none of
+`none`, `stop`, or `finalValue(...)`.
 
-If a generator does yield one of these markers, or a `many(...)` array
-contains one, the behavior is intentionally undefined &mdash; the runtime may
-pass the value through as opaque data (e.g. a Many object reaches the
-consumer as a literal `{[manySymbol]: 1, values: [...]}`), and downstream
-flushing / stop-handling will not fire.
+**Don't &mdash; just don't.** These markers belong on the return value of a
+**regular** (non-generator) function. A generator already expresses
+everything they cover &mdash; skip an item by not yielding, produce several by
+yielding each, end by `return` &mdash; so yielding a marker is pointless, and
+nesting one inside a `many(...)` array is unsupported. The runtime makes no
+promises about either, and does not go out of its way to police it.
 
-Special markers are only honored when returned from a **regular**
-(non-generator) function in the chain. There, the runtime inspects the
-return value, fires the appropriate behavior (stop, many-expansion,
-final-value, flush), and proceeds.
+For the record (not a promise): today the executor does act on a yielded
+marker &mdash; `none` is dropped, `many(...)` is expanded, `stop` terminates the
+pipeline, and `finalValue(x)` emits `x` and skips the rest of the block while
+the generator keeps going (markers nested in a `many(...)` array are processed
+likewise). This is incidental and **not a committed contract** &mdash; it may
+change in any release, so don't build on it.
 
 # Special return values for functions
 
