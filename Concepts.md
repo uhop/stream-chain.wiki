@@ -70,7 +70,7 @@ At the stream boundary &mdash; inside [chain()](<./chain()>) and [asStream()](./
 
 Backpressure is what keeps memory flat on a huge or never-ending stream. When a downstream stage is slow, `stream-chain` propagates the pressure back up the chain, so upstream stages &mdash; including async ones mid-`await` &mdash; pause until there is room. You never buffer the whole stream; only a small, bounded number of records are in flight at once.
 
-This is why the library earns its keep on big data specifically: the same pipeline that processes a 10 KB file processes a 10 TB one in constant memory. The native Web Streams adapter ([asWebStream()](./asWebStream)) extends this to **per-item** backpressure. The mechanics, the knobs, and the `highWaterMark` setting are covered in [highWaterMark](./highWaterMark).
+This is why the library is built for huge streams specifically: the same pipeline that processes a 10 KB file processes a 10 TB one in constant memory. The native Web Streams adapter ([asWebStream()](./asWebStream)) extends this to **per-item** backpressure. The mechanics, the knobs, and the `highWaterMark` setting are covered in [highWaterMark](./highWaterMark).
 
 # Building blocks: transducers and adapters
 
