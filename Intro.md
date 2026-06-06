@@ -49,7 +49,7 @@ const pipeline = chain([
     }
   },
   // filters out even values
-  x => (x % 2 ? x : null),
+  x => (x % 2 ? x : chain.none),
   // uses an arbitrary transform stream
   new Transform({
     writableObjectMode: true,
