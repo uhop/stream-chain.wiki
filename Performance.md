@@ -125,7 +125,9 @@ import {pipeline} from 'node:stream/promises';
 await pipeline(source, chain([...]), destination);
 ```
 
-Use them together where it helps. The reason to reach for `chain()` over composing the same stages as separate streams with `compose()` is the fusion this page is about: `chain()` runs a run of functions as one segment, where `compose()` keeps a stream per stage. (A head-to-head benchmark of the two is tracked as future work.)
+Use them together where it helps. The reason to reach for `chain()` over composing the same stages as separate streams with `compose()` is the fusion this page is about: `chain()` runs a run of functions as one segment, where `compose()` keeps a stream per stage &mdash; it builds a `Duplex` over `stream.pipeline()` and wraps even a plain-function stage into its own stream (`Duplex.from`), so adjacent stages are never fused. (A head-to-head benchmark of the two is tracked as future work.)
+
+A stability caveat, current as of this writing (Node 26): of the three, **`compose()` is experimental** &mdash; Node's [stability index](https://nodejs.org/api/documentation.html#stability-index) level 1, defined as "not subject to semantic versioning rules&hellip; Use of the feature is not recommended in production environments." `pipeline()` and `finished()` are stable (level 2). So reach for `pipeline()` / `finished()` freely; treat `compose()` as provisional until Node promotes it.
 
 # Where to go next
 
