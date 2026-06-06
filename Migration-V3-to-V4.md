@@ -49,18 +49,16 @@ In 3.x, when a function in the chain returned `many(...)` or a generator yielded
 
 **No source change needed** &mdash; the bounded-queue behavior is automatic. (Earlier 4.x releases implemented this with an always-`async` executor that did cost throughput on synchronous-heavy pipelines; the current sync-when-possible executor removes that cost while keeping the same memory guarantee.)
 
-### 5. Convention: generators yield plain values
+### 5. Special values in generators
 
-Generators (both `function*` and `async function*`) must yield **plain values only** &mdash; not the special markers `none`, `stop`, `many(...)`, or `finalValue(...)`. See [defs](./defs#convention-generators-yield-plain-values) for the full rule.
+From a generator (`function*` or `async function*`), don't yield `none` or `many(...)` &mdash; there's no point, a generator says both natively. `stop` and `finalValue(...)` _are_ supported (they do what a plain generator cannot); after issuing one, `return`. See [defs](./defs#special-values-in-generators) for the full rule.
 
 In practice:
 
-- `yield none` &rarr; just don't yield (use `if (cond) continue;`).
-- `yield stop` &rarr; `return;` from the generator.
-- `yield many([a, b, c])` &rarr; `yield a; yield b; yield c;` (the whole point of a generator).
-- `yield finalValue(x)` &rarr; `yield x; return;`.
-
-  3.x was inconsistent about handling these from generator output; 4.x is explicit that the behavior is undefined and downstream may pass the marker through as opaque data.
+- `yield none` &rarr; unnecessary; just don't yield (use `if (cond) continue;`).
+- `yield many([a, b, c])` &rarr; unnecessary; `yield a; yield b; yield c;` (or `yield* [a, b, c]`).
+- `yield stop` &rarr; **supported** &mdash; terminates the whole pipeline (use `return;` instead to end only this generator).
+- `yield finalValue(x)` &rarr; **supported** &mdash; emits `x` and skips the segment's remaining functions; follow it with `return;`.
 
 ## New features
 
@@ -152,17 +150,17 @@ The following 3.x patterns continue to work as-is in 4.x:
 
 ## Cheat sheet
 
-| 3.x                                                                | 4.x equivalent                                                             |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `const chain = require('stream-chain')`                            | `const {chain} = require('stream-chain')`                                  |
-| `import chain from 'stream-chain'`                                 | `import chain from 'stream-chain'` (unchanged)                             |
-| Node 16/18/20 supported                                            | Node 22/24/26 only                                                         |
-| `many([a, b, c])` pushed all at once                               | Per-item drain between each push (automatic)                               |
-| Generator yielded `none`/`stop`/`many(...)` were sometimes honored | Generators must yield plain values; markers are for regular functions only |
-| Web Streams via `Readable.fromWeb()` interop                       | Native Web Streams chain at `stream-chain/web`                             |
-| (no equivalent)                                                    | `asWebStream(fn[, options])`                                               |
-| (no equivalent)                                                    | `stream-chain/core` substrate-free chain                                   |
-| (no equivalent)                                                    | `makeStreamPuller(readable)` / `makeWebStreamPuller(readable)`             |
+| 3.x                                                                | 4.x equivalent                                                                                      |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `const chain = require('stream-chain')`                            | `const {chain} = require('stream-chain')`                                                           |
+| `import chain from 'stream-chain'`                                 | `import chain from 'stream-chain'` (unchanged)                                                      |
+| Node 16/18/20 supported                                            | Node 22/24/26 only                                                                                  |
+| `many([a, b, c])` pushed all at once                               | Per-item drain between each push (automatic)                                                        |
+| Generator yielded `none`/`stop`/`many(...)` were sometimes honored | Don't yield `none`/`many(...)` from a generator (pointless); `stop`/`finalValue(...)` are supported |
+| Web Streams via `Readable.fromWeb()` interop                       | Native Web Streams chain at `stream-chain/web`                                                      |
+| (no equivalent)                                                    | `asWebStream(fn[, options])`                                                                        |
+| (no equivalent)                                                    | `stream-chain/core` substrate-free chain                                                            |
+| (no equivalent)                                                    | `makeStreamPuller(readable)` / `makeWebStreamPuller(readable)`                                      |
 
 ## See also
 

@@ -30,7 +30,7 @@ The function returns `{readable: ReadableStream, writable: WritableStream}` &mda
 - `many()` &mdash; multiple (or none) values are produced.
 - `finalValue()` &mdash; its payload is emitted; downstream functions in a chain are skipped.
 
-**Note:** Generators (sync `function*` and async `async function*`) must yield **plain values only**, not special markers. See [defs](./defs#convention-generators-yield-plain-values) for the full rule.
+**Note:** From a generator, don't yield `none` or `many(...)` (pointless); `stop` and `finalValue(...)` are supported &mdash; after issuing one, `return`. See [defs](./defs#special-values-in-generators) for the full rule.
 
 ## Why a duplex pair, not a `TransformStream`?
 

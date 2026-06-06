@@ -13,40 +13,30 @@ import {none} from 'stream-chain/defs.js';
 // const {none} = require('stream-chain/defs.js');
 ```
 
-# Convention: generators yield plain values
+# Special values in generators
 
-Sync generator functions (`function*`) and async generator functions
-(`async function*`) &mdash; whether passed directly to `asStream()` /
-`asWebStream()` or composed into `gen()` / `fun()` &mdash; should yield **plain
-values only**. They must NOT yield any of the special markers below:
+A generator already expresses two of the markers natively, so **don't yield
+them** &mdash; there is no point:
 
-- `defs.none` &mdash; generators express "skip this iteration" by simply not
-  yielding (use `if (cond) continue;` or a guard clause).
-- `defs.stop` &mdash; generators stop by returning (or simply running off the
-  end of the generator body). `return;` ends the generator cleanly.
-- `defs.many(...)` &mdash; the whole point of a generator is to produce
-  multiple values; yield each one separately.
-- `defs.finalValue(...)` &mdash; meaningful only as a **regular** function's
-  return value (there it emits the value and skips the rest of the block).
-  In a generator, yield the last value and `return;`.
+- `defs.none` &mdash; to skip an item, simply don't yield (`continue;` or a guard clause).
+- `defs.many(...)` &mdash; to produce several values, `yield` each one (or `yield* anIterable`).
 
-The same applies to the contents of `defs.many(...)`: the array passed to
-`many()` must hold plain values only &mdash; no nested `many(...)`, and none of
-`none`, `stop`, or `finalValue(...)`.
+The same goes for the contents of a `defs.many(...)` array: plain values only
+&mdash; no nested `many(...)`, and none of `none`, `stop`, or `finalValue(...)`.
 
-**Don't &mdash; just don't.** These markers belong on the return value of a
-**regular** (non-generator) function. A generator already expresses
-everything they cover &mdash; skip an item by not yielding, produce several by
-yielding each, end by `return` &mdash; so yielding a marker is pointless, and
-nesting one inside a `many(...)` array is unsupported. The runtime makes no
-promises about either, and does not go out of its way to police it.
+The other two **are supported** from a generator, because a generator cannot
+express them on its own:
 
-For the record (not a promise): today the executor does act on a yielded
-marker &mdash; `none` is dropped, `many(...)` is expanded, `stop` terminates the
-pipeline, and `finalValue(x)` emits `x` and skips the rest of the block while
-the generator keeps going (markers nested in a `many(...)` array are processed
-likewise). This is incidental and **not a committed contract** &mdash; it may
-change in any release, so don't build on it.
+- `defs.stop` &mdash; yield it to terminate the whole pipeline. A generator's own
+  `return;` ends only that generator; `stop` ends everything (see [stop](#stop)).
+- `defs.finalValue(x)` &mdash; yield it to emit `x` as the segment's final value,
+  skipping the segment's remaining functions &mdash; something a plain generator
+  cannot do (see [final values](#final-values)).
+
+**Rule: once you issue `stop` or `finalValue(...)` from a generator, exit it.**
+`return;` immediately and yield nothing else in that invocation &mdash; the
+signal means "this generator is done," so producing more values after it is a
+logic error.
 
 # Special return values for functions
 
@@ -104,15 +94,33 @@ This is the definition of `stop`:
 const stop = Symbol.for('object-stream.stop');
 ```
 
-**Important:** `stop` works only within function chain segments created by [gen()](./gen) or
-[fun()](./fun). The native streams do not support this feature treating it as `none`.
+**How `stop` terminates.** `stop` is a sentinel; internally the executor
+short-circuits by throwing a `Stop` exception, and how that surfaces depends on
+how you consume the pipeline:
+
+- **Stream pipelines** ([chain()](<./chain()>), [asStream()](./asStream),
+  [asWebStream()](./asWebStream)) absorb the `Stop` and end the stream cleanly;
+  release external resources through the stream lifecycle (`destroy` / `'close'`).
+- **Functional pipelines** ([gen()](./gen), [fun()](./fun), and `stream-chain/core`
+  consumed directly) let the `Stop` propagate to the consumer &mdash; wrap your
+  `for await` in `try`/`catch` to release external resources and to tell an early
+  stop from a natural end.
+
+`stop` is interpreted only by stream-chain's own function executor (chain
+functions, `gen()` / `fun()` blocks, generators, and functions wrapped by the
+adapters). A foreign `Transform` does not run through it, so it does not interpret
+`stop`.
 
 # Final values
 
 Helper functions to mark values as final. A final value stops the chain and returns its value.
 
-**Important:** this feature works only within function chain segments created by [gen()](./gen) or
-[fun()](./fun). The native streams do not support this feature treating its payload as a regular value.
+**Scope.** `finalValue` is interpreted by stream-chain's function executor &mdash;
+in chain functions, [gen()](./gen) / [fun()](./fun) blocks, generators, and
+functions wrapped by [asStream()](./asStream) / [asWebStream()](./asWebStream). It
+emits its payload and skips the remaining functions of the current segment. A
+foreign `Transform` does not run through the executor, so it treats a `finalValue`
+payload as ordinary data.
 
 ## `finalSymbol`
 

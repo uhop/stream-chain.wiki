@@ -558,8 +558,8 @@ Each ships with regression tests in `tests/test-asStream-lifecycle.js` and
 
 ### Conventions captured for the fleet
 
-- Generators yield plain values &mdash; documented in
-  [wiki/defs.md &sect; Convention](./defs#convention-generators-yield-plain-values).
+- Special values in generators (don't yield `none` / `many(...)`; `stop` / `finalValue(...)` supported) &mdash; documented in
+  [wiki/defs.md &sect; Special values in generators](./defs#special-values-in-generators).
 - If a module declares `export default X`, it must also declare
   `export {X}` for the same value. Fleet-wide rule, documented as
   `topics/esm-default-export-with-named-mirror` and slice 17 of the
