@@ -132,6 +132,7 @@ A stability caveat, current as of this writing (Node 26): of the three, **`compo
 # Where to go next
 
 - **[Concepts](./Concepts)** &mdash; the model and _why_ performance shaped it.
+- **[Intro by examples](./Intro)** &mdash; the same ideas as runnable pipelines.
 - **[Benchmarks](./benchmarks)** &mdash; the full benchmark catalogue and how to run it.
 - **[chain()](<./chain()>)** &mdash; the factory and every return-value rule.
 - **[gen()](./gen)** / **[fun()](./fun)** &mdash; the functional pipelines you package components with.

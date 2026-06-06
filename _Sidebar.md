@@ -4,8 +4,15 @@
 
 ### [stream-chain 4.x](Home)
 
+**Start here**
+
+- [Concepts](Concepts)
 - [Intro by examples](Intro)
 - [chain()](<chain()>)
+- [Performance](Performance)
+
+**Guides**
+
 - [Migration 3.x &rarr; 4.x](Migration-V3-to-V4)
 - [Release notes](Release-notes)
 
@@ -19,16 +26,19 @@
 - [asStream()](asStream)
 - [asWebStream()](asWebStream)
 
-**Helpers**
+**I/O & helpers**
 
+- [JSONL](jsonl)
 - [utils](utils)
-- [jsonl](jsonl)
 - [streamPuller](streamPuller)
 - [webStreamPuller](webStreamPuller)
+
+**Tuning & internals**
+
 - [highWaterMark](highWaterMark)
-- [defs](defs)
-- [Typed streams](typed-streams)
 - [Benchmarks](benchmarks)
+- [Typed streams](typed-streams)
+- [defs](defs)
 
 ---
 
