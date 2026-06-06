@@ -14,7 +14,7 @@ The differences with `gen()` are:
 
 ## Why `fun()` exists alongside `gen()`
 
-`fun()` is the **original** executor — it predates the async-generator syntax sugar
+`fun()` is the **original** executor &mdash; it predates the async-generator syntax sugar
 (`async function*`, `yield*`, etc.) that makes `gen()` ergonomic. Back then, returning
 multiple values from a function meant returning a flat data structure; that's exactly
 what `Many` was introduced for. `gen()` was added later, once the language let you
@@ -22,13 +22,13 @@ express the same semantics with a generator body.
 
 `fun()` is kept around for two reasons:
 
-1. **Historical / API stability** — it's part of the original surface and existing
+1. **Historical / API stability** &mdash; it's part of the original surface and existing
    callers shouldn't have to migrate.
-2. **Slightly faster than `gen()` on sync pipelines** — no async-generator frame per
+2. **Slightly faster than `gen()` on sync pipelines** &mdash; no async-generator frame per
    yield. If your pipeline is purely synchronous and per-input output is bounded,
    `fun()` can be the more efficient choice.
 
-## ⚠️ Memory caveat
+## Memory caveat
 
 Because `fun()` returns the entire batch of outputs at once (collected into a `Many`),
 its memory footprint scales with the **total number of values produced from a single
@@ -36,10 +36,10 @@ input**. If a stage in the pipeline emits unbounded values (a generator yielding
 items, an explicit `many([...])` of N items, etc.), `fun()` will hold all of them in
 memory before returning.
 
-`gen()`, by contrast, yields outputs one at a time and never accumulates — it is the
+`gen()`, by contrast, yields outputs one at a time and never accumulates &mdash; it is the
 safer default for unbounded pipelines.
 
-For this reason `fun()` requires an **explicit import** — it's available from
+For this reason `fun()` requires an **explicit import** &mdash; it's available from
 `stream-chain/fun.js` directly and via the `/web` and `/core` subpath chains, but it is
 deliberately **not** re-exported from `stream-chain` / `stream-chain/node`. The friction
 is intentional: it makes you think about the output-size profile before reaching for it.
@@ -47,7 +47,7 @@ is intentional: it makes you think about the output-size profile before reaching
 Reach for `fun()` when:
 
 - You know the output size per input is bounded and small (typical: 0-10 items).
-- You want a synchronous result for synchronous pipelines (avoids the async-generator overhead — it's measurably faster).
+- You want a synchronous result for synchronous pipelines (avoids the async-generator overhead &mdash; it's measurably faster).
 - You need a callable function value, not a generator, for composing with other function-shaped APIs.
 
 **Note on `null`/`undefined`:** Like `gen()`, `fun()` is a general-purpose compositor and passes `null`/`undefined` through the pipeline like any other value. This differs from [asStream()](./asStream) and [chain()](<./chain()>), which treat `null`/`undefined` as `none` (skip) because Node.js streams reserve these values for end-of-stream signaling. Use `none` explicitly for consistent skip behavior across all contexts.

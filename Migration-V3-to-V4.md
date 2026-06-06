@@ -26,7 +26,7 @@ ESM imports are unchanged:
 import chain from 'stream-chain';
 ```
 
-The bare-`require`-returns-the-function fallback that 3.x supported is gone — that's the only required source change for CJS callers.
+The bare-`require`-returns-the-function fallback that 3.x supported is gone &mdash; that's the only required source change for CJS callers.
 
 ### 2. Node version floor: 22
 
@@ -36,37 +36,37 @@ Drops Node 16, 18, 20. Current supported majors are **22, 24, 26** (latest minor
 
 The default `stream-chain` entry now resolves to `stream-chain/node` (the canonical Node Streams runtime). Two new substrate-specific subpaths:
 
-- **`stream-chain/web`** — chain built on Web Streams (`ReadableStream` / `WritableStream` / `{readable, writable}` duplex pairs). Browser-safe (no `node:stream` dependency).
-- **`stream-chain/core`** — minimal substrate, no streams at all. Returns an async-iterable factory. Use when you want `gen()`/`fun()` composition without dragging in either substrate.
+- **`stream-chain/web`** &mdash; chain built on Web Streams (`ReadableStream` / `WritableStream` / `{readable, writable}` duplex pairs). Browser-safe (no `node:stream` dependency).
+- **`stream-chain/core`** &mdash; minimal substrate, no streams at all. Returns an async-iterable factory. Use when you want `gen()`/`fun()` composition without dragging in either substrate.
 
-Existing 3.x code doesn't need to change — `import chain from 'stream-chain'` still works and behaves like 3.x. The split is purely additive; you opt in by importing from `stream-chain/web` or `stream-chain/core` when you want a different substrate.
+Existing 3.x code doesn't need to change &mdash; `import chain from 'stream-chain'` still works and behaves like 3.x. The split is purely additive; you opt in by importing from `stream-chain/web` or `stream-chain/core` when you want a different substrate.
 
 ### 4. Per-item backpressure semantic shift
 
-In 3.x, when a function in the chain returned `many(...)` or a generator yielded many values, the runtime pushed all of them downstream and only checked backpressure **once at the end**. This meant a single input chunk producing N output values could swell the internal queue to ~N items regardless of `highWaterMark` — fine for small N, problematic for unbounded expansions.
+In 3.x, when a function in the chain returned `many(...)` or a generator yielded many values, the runtime pushed all of them downstream and only checked backpressure **once at the end**. This meant a single input chunk producing N output values could swell the internal queue to ~N items regardless of `highWaterMark` &mdash; fine for small N, problematic for unbounded expansions.
 
 4.x suspends at a push that backpressures, so the internal queue stays at `hwm + 1` regardless of N. It does this through a sync-when-possible, value-or-promise executor: synchronous stages still run synchronously, and the pipeline goes async only at a push that actually backpressures (or a genuinely async stage). Benefit: bounded memory under unbounded expansion, without a blanket per-item async penalty.
 
-**No source change needed** — the bounded-queue behavior is automatic. (Earlier 4.x releases implemented this with an always-`async` executor that did cost throughput on synchronous-heavy pipelines; the current sync-when-possible executor removes that cost while keeping the same memory guarantee.)
+**No source change needed** &mdash; the bounded-queue behavior is automatic. (Earlier 4.x releases implemented this with an always-`async` executor that did cost throughput on synchronous-heavy pipelines; the current sync-when-possible executor removes that cost while keeping the same memory guarantee.)
 
 ### 5. Convention: generators yield plain values
 
-Generators (both `function*` and `async function*`) must yield **plain values only** — not the special markers `none`, `stop`, `many(...)`, or `finalValue(...)`. See [defs](./defs#convention-generators-yield-plain-values) for the full rule.
+Generators (both `function*` and `async function*`) must yield **plain values only** &mdash; not the special markers `none`, `stop`, `many(...)`, or `finalValue(...)`. See [defs](./defs#convention-generators-yield-plain-values) for the full rule.
 
 In practice:
 
-- `yield none` → just don't yield (use `if (cond) continue;`).
-- `yield stop` → `return;` from the generator.
-- `yield many([a, b, c])` → `yield a; yield b; yield c;` (the whole point of a generator).
-- `yield finalValue(x)` → `yield x; return;`.
+- `yield none` &rarr; just don't yield (use `if (cond) continue;`).
+- `yield stop` &rarr; `return;` from the generator.
+- `yield many([a, b, c])` &rarr; `yield a; yield b; yield c;` (the whole point of a generator).
+- `yield finalValue(x)` &rarr; `yield x; return;`.
 
   3.x was inconsistent about handling these from generator output; 4.x is explicit that the behavior is undefined and downstream may pass the marker through as opaque data.
 
 ## New features
 
-### `asWebStream()` — wrap a function as a Web Streams duplex pair
+### `asWebStream()` &mdash; wrap a function as a Web Streams duplex pair
 
-The Web Streams counterpart to [`asStream()`](./asStream). Returns `{readable, writable}` — not a `TransformStream`, because `TransformStream.transform()` can't suspend mid-call for the per-item backpressure pattern.
+The Web Streams counterpart to [`asStream()`](./asStream). Returns `{readable, writable}` &mdash; not a `TransformStream`, because `TransformStream.transform()` can't suspend mid-call for the per-item backpressure pattern.
 
 ```js
 import asWebStream from 'stream-chain/asWebStream.js';
@@ -78,7 +78,7 @@ Available from the top level (`stream-chain` / `stream-chain/node`) and via the 
 
 ### Web Streams support throughout `chain()`
 
-3.x had a `stream-chain/web` subpath that wrapped Web Streams via Node's `Readable.fromWeb()` / `Writable.fromWeb()`. 4.x's `stream-chain/web` is a **native Web Streams chain** — no Node Stream interop layer, browser-safe, runs on any environment with `ReadableStream` / `WritableStream` (modern Node, Bun, Deno, browsers).
+3.x had a `stream-chain/web` subpath that wrapped Web Streams via Node's `Readable.fromWeb()` / `Writable.fromWeb()`. 4.x's `stream-chain/web` is a **native Web Streams chain** &mdash; no Node Stream interop layer, browser-safe, runs on any environment with `ReadableStream` / `WritableStream` (modern Node, Bun, Deno, browsers).
 
 ```js
 import chain from 'stream-chain/web';
@@ -87,7 +87,7 @@ const c = chain([x => x * 2, x => x + 1]);
 // c.readable, c.writable are native Web Streams objects
 ```
 
-### `stream-chain/core` — substrate-free composition
+### `stream-chain/core` &mdash; substrate-free composition
 
 For when you want `gen()`/`fun()` composition without dragging in either substrate. Returns a callable async-iterable factory:
 
@@ -125,7 +125,7 @@ Pass `options` through to control the underlying stream's queuing strategy. See 
 
 ## `fun()` requires an explicit import (unchanged from 3.x, worth re-stating)
 
-`fun()` has always required an explicit import from `stream-chain/fun.js` — it's never been on the default `stream-chain` entry, in 2.x or 3.x. 4.x preserves that, and the new `/web` and `/core` subpath chains attach it to their respective `chain` factories (so `import chain from 'stream-chain/web'` gives you `chain.fun`), while the default / `/node` entry continues to omit it.
+`fun()` has always required an explicit import from `stream-chain/fun.js` &mdash; it's never been on the default `stream-chain` entry, in 2.x or 3.x. 4.x preserves that, and the new `/web` and `/core` subpath chains attach it to their respective `chain` factories (so `import chain from 'stream-chain/web'` gives you `chain.fun`), while the default / `/node` entry continues to omit it.
 
 If you're upgrading and wondering where `fun()` lives:
 
@@ -133,20 +133,20 @@ If you're upgrading and wondering where `fun()` lives:
 import fun from 'stream-chain/fun.js';
 ```
 
-(`/web` and `/core` also attach it as `chain.fun` since their chain-of-chains uses it internally — but the direct import above is the shortest form.)
+(`/web` and `/core` also attach it as `chain.fun` since their chain-of-chains uses it internally &mdash; but the direct import above is the shortest form.)
 
-The reason it's not on the default entry: `fun()` collects the entire output for a single input into one `Many` before returning, so its memory footprint scales with output-per-input. For pipelines that produce unbounded values from a single input, this is a memory leak waiting to happen. `gen()` is the safer default — it yields outputs one at a time and never accumulates.
+The reason it's not on the default entry: `fun()` collects the entire output for a single input into one `Many` before returning, so its memory footprint scales with output-per-input. For pipelines that produce unbounded values from a single input, this is a memory leak waiting to happen. `gen()` is the safer default &mdash; it yields outputs one at a time and never accumulates.
 
-The explicit-import requirement is friction by design — it makes you think about the output-size profile before reaching for `fun()`. Use `fun()` when output-per-input is bounded and small, or when you specifically want a function-valued (not generator-valued) composition.
+The explicit-import requirement is friction by design &mdash; it makes you think about the output-size profile before reaching for `fun()`. Use `fun()` when output-per-input is bounded and small, or when you specifically want a function-valued (not generator-valued) composition.
 
 ## Unchanged behavior
 
 The following 3.x patterns continue to work as-is in 4.x:
 
-- `chain([fns, streams, ...])` — the main composition API.
-- `gen(...)` / `fun(...)` — function-list compositors.
+- `chain([fns, streams, ...])` &mdash; the main composition API.
+- `gen(...)` / `fun(...)` &mdash; function-list compositors.
 - All `defs` symbols: `none`, `stop`, `Stop`, `many`, `finalValue`, `flushable`, `setFunctionList`, etc.
-- `chain.asStream`, `chain.gen` override hooks — still respected internally for monkey-patching.
+- `chain.asStream`, `chain.gen` override hooks &mdash; still respected internally for monkey-patching.
 - All `utils/` modules: `batch`, `fold`, `lines`, `take*`, `skip*`, `scan`, `reduce*`, `fixUtf8Stream`, `readableFrom`.
 - Existing tests / typings tests: only the CJS-destructure pattern needs updating; the API surface is otherwise stable.
 
@@ -166,9 +166,9 @@ The following 3.x patterns continue to work as-is in 4.x:
 
 ## See also
 
-- [Release notes](./Release-notes) — full version history.
-- [chain()](<./chain()>) — main API.
-- [asStream()](./asStream) — Node Streams adapter (unchanged from 3.x).
-- [asWebStream()](./asWebStream) — new in 4.x.
-- [defs](./defs) — special values + the new generator convention.
-- [highWaterMark](./highWaterMark) — backpressure tuning.
+- [Release notes](./Release-notes) &mdash; full version history.
+- [chain()](<./chain()>) &mdash; main API.
+- [asStream()](./asStream) &mdash; Node Streams adapter (unchanged from 3.x).
+- [asWebStream()](./asWebStream) &mdash; new in 4.x.
+- [defs](./defs) &mdash; special values + the new generator convention.
+- [highWaterMark](./highWaterMark) &mdash; backpressure tuning.

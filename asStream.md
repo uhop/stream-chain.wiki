@@ -49,5 +49,5 @@ dataSource.pipe(stream);
 
 ## See also
 
-- [`asWebStream()`](./asWebStream) &mdash; the Web Streams counterpart. Same dual-role API (pass a Web Streams object → returned as-is; pass a function → returns a duplex pair).
+- [`asWebStream()`](./asWebStream) &mdash; the Web Streams counterpart. Same dual-role API (pass a Web Streams object &rarr; returned as-is; pass a function &rarr; returns a duplex pair).
 - [highWaterMark](./highWaterMark) &mdash; backpressure tuning.

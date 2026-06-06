@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-`makeStreamPuller()` wraps a Node `Readable` as a non-destructive async iterator. It's a thin helper over Node's built-in `stream.iterator({destroyOnReturn: false})` — the convenience is in picking the right options for downstream consumers (`stream-join`, `stream-sorting`) that need original-error preservation and the ability to break out of iteration without destroying the source.
+`makeStreamPuller()` wraps a Node `Readable` as a non-destructive async iterator. It's a thin helper over Node's built-in `stream.iterator({destroyOnReturn: false})` &mdash; the convenience is in picking the right options for downstream consumers (`stream-join`, `stream-sorting`) that need original-error preservation and the ability to break out of iteration without destroying the source.
 
 The example of usage:
 
@@ -18,7 +18,7 @@ The function accepts the following argument:
 The function returns an `AsyncIterableIterator<T>` that implements the full async-iterator protocol:
 
 - `next()` &mdash; returns a `Promise<{value, done}>`. Resolves with `{value: chunk, done: false}` while items are flowing, `{value: undefined, done: true}` once the stream ends. Rejects with the original `'error'` value (verbatim, no `AbortError` wrapping) if the stream errors, or with `Error('Premature close')` if the stream is destroyed without first emitting `'end'` or `'error'`.
-- `return(value?)` &mdash; finalizes iteration without destroying the source stream. Returns `Promise<{value, done: true}>`. Automatically invoked by `for await` on `break`, `throw`, or early `return`. The source remains usable afterwards — caller controls its lifecycle.
+- `return(value?)` &mdash; finalizes iteration without destroying the source stream. Returns `Promise<{value, done: true}>`. Automatically invoked by `for await` on `break`, `throw`, or early `return`. The source remains usable afterwards &mdash; caller controls its lifecycle.
 - `[Symbol.asyncIterator]()` &mdash; returns `this`. Lets the puller be used directly in `for await (const v of puller)`.
 
 The contract is exactly that of Node's `stream.iterator({destroyOnReturn: false})`; the wrapper exists so consumers don't have to remember the option name and so the API matches `makeWebStreamPuller`.
@@ -38,7 +38,7 @@ By default, breaking out of `for await (const v of readable)` calls `iter.return
 ```js
 import makeStreamPuller from 'stream-chain/utils/streamPuller.js';
 
-// for-await idiom — break leaves the source alive
+// for-await idiom -- break leaves the source alive
 const puller = makeStreamPuller(readable);
 for await (const chunk of puller) {
   if (shouldStop(chunk)) break;
@@ -46,7 +46,7 @@ for await (const chunk of puller) {
 }
 console.log(readable.destroyed); // false
 
-// manual driving — explicit next() / return() calls
+// manual driving -- explicit next() / return() calls
 const iter = makeStreamPuller(readable);
 const first = await iter.next();
 if (first.done) return;
@@ -75,6 +75,6 @@ try {
 
 ## See also
 
-- [`asStream()`](./asStream) — the inverse: wraps a function as a `Duplex`.
-- [`makeWebStreamPuller()`](./webStreamPuller) — Web Streams counterpart.
-- [`highWaterMark`](./highWaterMark) — backpressure background.
+- [`asStream()`](./asStream) &mdash; the inverse: wraps a function as a `Duplex`.
+- [`makeWebStreamPuller()`](./webStreamPuller) &mdash; Web Streams counterpart.
+- [`highWaterMark`](./highWaterMark) &mdash; backpressure background.

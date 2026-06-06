@@ -88,8 +88,8 @@ Subfolder holding the prototype + comparison harness for the sync-when-possible 
 - `node-src.js` / `node-async.js` / `core.js` / `core-fun.js` &mdash; source-shape and core-substrate variants.
 - `asStream-exec.js` / `asStream-src.js` / `asWebStream-exec.js` &mdash; bench-only copies of the substrate adapters running the prototype.
 - `exec.js` &mdash; the prototype executor itself.
-- `gen-bridge.js` / `gen-via-exec.js` &mdash; the push→pull bridge candidates that became the shipped `gen()`.
-- `nextmany-eager-vs-resumable.js` &mdash; eager vs resumable `nextMany` allocation comparison (the bug behind the 4.1.1 O(n)→O(1) fix).
+- `gen-bridge.js` / `gen-via-exec.js` &mdash; the push&rarr;pull bridge candidates that became the shipped `gen()`.
+- `nextmany-eager-vs-resumable.js` &mdash; eager vs resumable `nextMany` allocation comparison (the bug behind the 4.1.1 O(n)&rarr;O(1) fix).
 - `push-ic.js` &mdash; megamorphic-push inline-cache probe (confirmed no penalty for shared `next` with multiple consumer push fns).
 - `correctness/` &mdash; bounded-allocation regression gate (`bounded-alloc.js`).
 

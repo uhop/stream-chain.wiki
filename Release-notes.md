@@ -5,88 +5,88 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
-## 4.2.2 — 2026-05-29
+## 4.2.2 &mdash; 2026-05-29
 
-**Patch release.** A correctness fix in the shared executor — source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines — plus removal of dead, undocumented runtime exports.
+**Patch release.** A correctness fix in the shared executor &mdash; source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines &mdash; plus removal of dead, undocumented runtime exports.
 
 ### Fixed
 
-- **Source generators are released on abnormal termination.** `exec`'s generator driver (`nextGen`) left a source generator suspended at its `yield` when iteration ended abnormally — a downstream stage throwing, a consumer cancelling (for-await `break`), or a `stop`. Its `finally {}` never ran, so a resource-owning source leaked: `asyncBlockReader`'s `FileHandle` was never closed, and Node's GC finalizer later raised `ERR_INVALID_STATE: A FileHandle object was closed during garbage collection`. `nextGen` now calls `it.return()` on abnormal exit (awaited for an async generator) before re-throwing the original error — matching `for await…of`'s `AsyncIteratorClose` semantics, where the original error wins over any cleanup error. This affects the pure `pipe`/`drain` (`gen()`) path used by `parseFile()` and `stringerToFile()` on errors or early termination; the `asStream` / `asWebStream` paths already cleaned up via the Node `Duplex` / stream `destroy` lifecycle.
+- **Source generators are released on abnormal termination.** `exec`'s generator driver (`nextGen`) left a source generator suspended at its `yield` when iteration ended abnormally &mdash; a downstream stage throwing, a consumer cancelling (for-await `break`), or a `stop`. Its `finally {}` never ran, so a resource-owning source leaked: `asyncBlockReader`'s `FileHandle` was never closed, and Node's GC finalizer later raised `ERR_INVALID_STATE: A FileHandle object was closed during garbage collection`. `nextGen` now calls `it.return()` on abnormal exit (awaited for an async generator) before re-throwing the original error &mdash; matching `for await...of`'s `AsyncIteratorClose` semantics, where the original error wins over any cleanup error. This affects the pure `pipe`/`drain` (`gen()`) path used by `parseFile()` and `stringerToFile()` on errors or early termination; the `asStream` / `asWebStream` paths already cleaned up via the Node `Duplex` / stream `destroy` lifecycle.
 
 ### Removed
 
 - **Dead, undocumented runtime exports.** None were typed (all absent from the `.d.ts` surface) or reachable through a documented entry point:
-  - The legacy `gen.next` async-generator trampoline — `gen()` has been a push→pull bridge over the shared executor since 4.1.0; the trampoline was retained "for compatibility" but had no callers.
-  - The `fun.next` / `fun.collect` / `fun.asArray` attachments and their named exports — `fun.js` now exports `{fun}` only. The `collect` / `asArray` functions remain (used internally).
-  - The `exec.next` / `exec.flush` property attachments on the internal `exec` factory — the named `next` / `flush` exports (consumed by the four compositors) are unchanged.
+  - The legacy `gen.next` async-generator trampoline &mdash; `gen()` has been a push&rarr;pull bridge over the shared executor since 4.1.0; the trampoline was retained "for compatibility" but had no callers.
+  - The `fun.next` / `fun.collect` / `fun.asArray` attachments and their named exports &mdash; `fun.js` now exports `{fun}` only. The `collect` / `asArray` functions remain (used internally).
+  - The `exec.next` / `exec.flush` property attachments on the internal `exec` factory &mdash; the named `next` / `flush` exports (consumed by the four compositors) are unchanged.
 
 ### Notes
 
 - Minor internal cleanup: one `catch {` (optional catch binding) where the error binding was already unused.
 
-## 4.2.1 — 2026-05-29
+## 4.2.1 &mdash; 2026-05-29
 
-**Patch release.** Factory-bundled JSONL entry points — the ergonomic adapter surface `stream-json`'s JSONL needs to delegate here — plus a bugfix removing `checkedParse()`, which 4.2.0 exposed by mistake.
+**Patch release.** Factory-bundled JSONL entry points &mdash; the ergonomic adapter surface `stream-json`'s JSONL needs to delegate here &mdash; plus a bugfix removing `checkedParse()`, which 4.2.0 exposed by mistake.
 
 ### Added
 
 - **Factory-bundled JSONL entries** under `stream-chain/node/jsonl/` and `stream-chain/web/jsonl/`. Each is one factory that carries the substrate adapters as methods, so `jsonlParser.asStream(options)` / `jsonlParser.asWebStream(options)` (and the stringer equivalents) work without separately importing the suffixed `parserStream` / `parserWebStream` modules.
-  - `stream-chain/node/jsonl/parser.js` — `jsonlParser()` returns the `gen()` chain; `.asStream` (Node `Duplex`) and `.asWebStream` (Web pair) attached.
-  - `stream-chain/web/jsonl/parser.js` — browser-safe; `.asWebStream` only (never pulls in `node:stream`).
-  - `stream-chain/node/jsonl/stringer.js` — `jsonlStringer()` returns a Node `Transform`; `.asStream` is the factory itself, `.asWebStream` returns a Web `TransformStream`.
-  - `stream-chain/web/jsonl/stringer.js` — browser-safe; returns a Web `TransformStream`, `.asWebStream` is itself.
+  - `stream-chain/node/jsonl/parser.js` &mdash; `jsonlParser()` returns the `gen()` chain; `.asStream` (Node `Duplex`) and `.asWebStream` (Web pair) attached.
+  - `stream-chain/web/jsonl/parser.js` &mdash; browser-safe; `.asWebStream` only (never pulls in `node:stream`).
+  - `stream-chain/node/jsonl/stringer.js` &mdash; `jsonlStringer()` returns a Node `Transform`; `.asStream` is the factory itself, `.asWebStream` returns a Web `TransformStream`.
+  - `stream-chain/web/jsonl/stringer.js` &mdash; browser-safe; returns a Web `TransformStream`, `.asWebStream` is itself.
   - Two curated barrels, `stream-chain/node/jsonl` and `stream-chain/web/jsonl`, export `{jsonlParser, jsonlStringer}` for the substrate (new `exports` keys back them).
-  - The option/item type names match `stream-json`'s — `JsonlParserOptions`, `JsonlItem`, `JsonlStringerOptions` — and a no-op `checkErrors?` option is accepted, so `stream-json`'s deprecated JSONL users can migrate by changing only the import specifier. See [jsonl § Factory-bundled entries](./jsonl#factory-bundled-entries) for the full surface and a migration table.
+  - The option/item type names match `stream-json`'s &mdash; `JsonlParserOptions`, `JsonlItem`, `JsonlStringerOptions` &mdash; and a no-op `checkErrors?` option is accepted, so `stream-json`'s deprecated JSONL users can migrate by changing only the import specifier. See [jsonl &sect; Factory-bundled entries](./jsonl#factory-bundled-entries) for the full surface and a migration table.
 - The four existing JSONL adapter modules now also export their option types (`ParserOptions`, `ParserWebStreamOptions`, `StringerOptions`, `StringerWebStreamOptions`), previously declared but un-exported.
 
 ### Fixed
 
-- **Removed the standalone `checkedParse()` export** from `stream-chain/jsonl/parser.js`. It was exposed in 4.2.0 by mistake — it has no use case outside the parser module (used exactly once internally), and the bogus `arguments.length`-based public signature it shipped with was never exercised. It is inlined back into its single call site. The streaming parser, the `errorIndicator` API, and `ignoreErrors` are unaffected.
+- **Removed the standalone `checkedParse()` export** from `stream-chain/jsonl/parser.js`. It was exposed in 4.2.0 by mistake &mdash; it has no use case outside the parser module (used exactly once internally), and the bogus `arguments.length`-based public signature it shipped with was never exercised. It is inlined back into its single call site. The streaming parser, the `errorIndicator` API, and `ignoreErrors` are unaffected.
 
 ### Notes
 
 - The bundled entries delegate to the existing adapter modules; no parsing/serialization logic is duplicated. The Web-flavored entries are covered by the browser-safety test (no `node:*` imports in their transitive graph).
-- Internal: the per-line JSONL parser was refactored to select its error-handling closure once up front (function-form vs constant `errorIndicator`, `ignoreErrors`, default) rather than re-checking per line — behavior is unchanged.
+- Internal: the per-line JSONL parser was refactored to select its error-handling closure once up front (function-form vs constant `errorIndicator`, `ignoreErrors`, default) rather than re-checking per line &mdash; behavior is unchanged.
 - These entries exist primarily to unblock `stream-json`'s JSONL delegation: with the adapter surface matched, `stream-json` can repoint its JSONL re-exports here and eventually delete its own JSONL surface as an import-only swap.
 
-## 4.2.0 — 2026-05-29
+## 4.2.0 &mdash; 2026-05-29
 
 **Minor release.** New JSONL file-edge components for local-file pipelines, a richer JSONL error-handling API absorbed from `stream-json`, and a `/core` chain string-source pass-through fix. Everything else is additive; the only borderline-breaking change is the `/core` chain no longer iterating a string input character-by-character.
 
 ### Added
 
 - **JSONL file-edge composites** under `stream-chain/jsonl/file/` (Node-only).
-  - `parseFile(options)` — returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally composes [`asyncBlockReader`](./utils#utilsasyncblockreaderjs) with the standard [JSONL parser](./jsonl#jsonlparserjs); forwards all parser options.
-  - `stringerToFile(path, options)` — returns a `gen()` pipeline shaped as `(value) => AsyncGenerator<never>`. Terminal sink that composes the [function-pipeline `stringer`](./jsonl#jsonlstringerjs) with [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs); the writer's flushable `final()` closes the file handle on flush.
-  - Drop straight into `chain([...])` (the chain factory wraps them into one fused `asStream` internally), or drive directly with `pipe(...)` + `drain(...)` for the substrate-free `gen` path. See [jsonl § File-edge composites](./jsonl#file-edge-composites) for the full story and `bench/jsonl-file.js` for the round-trip numbers.
+  - `parseFile(options)` &mdash; returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally composes [`asyncBlockReader`](./utils#utilsasyncblockreaderjs) with the standard [JSONL parser](./jsonl#jsonlparserjs); forwards all parser options.
+  - `stringerToFile(path, options)` &mdash; returns a `gen()` pipeline shaped as `(value) => AsyncGenerator<never>`. Terminal sink that composes the [function-pipeline `stringer`](./jsonl#jsonlstringerjs) with [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs); the writer's flushable `final()` closes the file handle on flush.
+  - Drop straight into `chain([...])` (the chain factory wraps them into one fused `asStream` internally), or drive directly with `pipe(...)` + `drain(...)` for the substrate-free `gen` path. See [jsonl &sect; File-edge composites](./jsonl#file-edge-composites) for the full story and `bench/jsonl-file.js` for the round-trip numbers.
 
 - **JSONL `errorIndicator` API** on `parser({...})`, `parserStream`, and `parserWebStream`. Presence-checked (`'errorIndicator' in options`), so `errorIndicator: undefined` is meaningful and distinct from "not set":
-  - `errorIndicator: undefined` — drop bad lines without bumping the line counter (sequential keys).
-  - `errorIndicator: null` (or any constant) — emit the value in place of the failed line, counter bumps.
-  - `errorIndicator: (error, input, reviver) => unknown` — function form; return value replaces the line, `undefined` return drops without bumping.
-  - The legacy `ignoreErrors: true` shortcut is preserved unchanged for backwards compatibility (drops but the counter bumps every line → gappy keys). `errorIndicator` wins when both are set.
+  - `errorIndicator: undefined` &mdash; drop bad lines without bumping the line counter (sequential keys).
+  - `errorIndicator: null` (or any constant) &mdash; emit the value in place of the failed line, counter bumps.
+  - `errorIndicator: (error, input, reviver) => unknown` &mdash; function form; return value replaces the line, `undefined` return drops without bumping.
+  - The legacy `ignoreErrors: true` shortcut is preserved unchanged for backwards compatibility (drops but the counter bumps every line &rarr; gappy keys). `errorIndicator` wins when both are set.
 
-- **Raw `jsonlParser(options?)`** — per-line factory without the `fixUtf8Stream → lines` input front. For callers whose chunks already arrive line-aligned. Parallels stream-json's `jsonParser` raw export.
+- **Raw `jsonlParser(options?)`** &mdash; per-line factory without the `fixUtf8Stream -> lines` input front. For callers whose chunks already arrive line-aligned. Parallels stream-json's `jsonParser` raw export.
 
-- **Standalone `checkedParse(input, reviver?, errorIndicator?)`** — single-line parser. Behaves exactly like `JSON.parse(input, reviver)` unless `errorIndicator` is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. `arguments.length < 3` is what distinguishes "omitted-indicator throws" from "explicit `undefined` catches".
+- **Standalone `checkedParse(input, reviver?, errorIndicator?)`** &mdash; single-line parser. Behaves exactly like `JSON.parse(input, reviver)` unless `errorIndicator` is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. `arguments.length < 3` is what distinguishes "omitted-indicator throws" from "explicit `undefined` catches".
 
 - **Function-pipeline JSONL `stringer`** at `src/jsonl/stringer.js`. Flushable; canonical building block alongside the existing Transform / TransformStream variants. Same options as [`stringerStream`](./jsonl#jsonlstringerstreamjs).
 
 - **Supporting helpers** in `src/utils/`:
-  - [`pipe(...stages)`](./utils#utilspipejs) — one-shot single-value driver for a `gen` pipeline. Runs `g(value)` then `g(none)` so flushable sinks close. Substrate-free.
-  - [`drain(asyncIter)`](./utils#utilsdrainjs) — awaits an async iterable, returns its last yielded value. Standard way to await a `pipe(...)(value)` whose output you don't otherwise want.
-  - [`asyncBlockReader(options?)`](./utils#utilsasyncblockreaderjs) — Node-only `(path) => AsyncGenerator<string>` over `fs/promises.open` + `StringDecoder('utf8')`.
-  - [`asyncBlockWriter(path, options?)`](./utils#utilsasyncblockwriterjs) — Node-only flushable that buffers and writes fixed-size blocks via `fileHandle.write`, closing the handle on flush.
+  - [`pipe(...stages)`](./utils#utilspipejs) &mdash; one-shot single-value driver for a `gen` pipeline. Runs `g(value)` then `g(none)` so flushable sinks close. Substrate-free.
+  - [`drain(asyncIter)`](./utils#utilsdrainjs) &mdash; awaits an async iterable, returns its last yielded value. Standard way to await a `pipe(...)(value)` whose output you don't otherwise want.
+  - [`asyncBlockReader(options?)`](./utils#utilsasyncblockreaderjs) &mdash; Node-only `(path) => AsyncGenerator<string>` over `fs/promises.open` + `StringDecoder('utf8')`.
+  - [`asyncBlockWriter(path, options?)`](./utils#utilsasyncblockwriterjs) &mdash; Node-only flushable that buffers and writes fixed-size blocks via `fileHandle.write`, closing the handle on flush.
 
 ### Fixed
 
-- **`/core` chain string-source iteration footgun.** `chain([…])('input.json')` previously walked `'i','n','p',…` into the first stage because strings carry a `Symbol.iterator` and `/core`'s outer `for await (const v of input) yield* g(v)` happily iterated them. The driver now passes strings through as a single value, and the same check carves out other non-iterables (numbers, booleans, plain objects, …) so they don't throw on `for await` either. Arrays, generators, async iterables, `Map`, `Set` still iterate as before; `null` / `undefined` still yield empty. Borderline-breaking — anyone relying on per-character iteration of a string source loses it (the explicit replacement is `[...'hello']`). Surfaced 2026-05-28 wiring stream-json's `parseFile`.
+- **`/core` chain string-source iteration footgun.** `chain([...])('input.json')` previously walked `'i','n','p',...` into the first stage because strings carry a `Symbol.iterator` and `/core`'s outer `for await (const v of input) yield* g(v)` happily iterated them. The driver now passes strings through as a single value, and the same check carves out other non-iterables (numbers, booleans, plain objects, &hellip;) so they don't throw on `for await` either. Arrays, generators, async iterables, `Map`, `Set` still iterate as before; `null` / `undefined` still yield empty. Borderline-breaking &mdash; anyone relying on per-character iteration of a string source loses it (the explicit replacement is `[...'hello']`). Surfaced 2026-05-28 wiring stream-json's `parseFile`.
 
 - **Empty JSONL lines** now dropped silently across all parser variants. Was: `JSON.parse('')` threw without `ignoreErrors` set. This is part of the `errorIndicator` work and applies uniformly to `parser` / `parserStream` / `parserWebStream` regardless of which error-handling option (if any) is set.
 
 ### Notes
 
-- **Bench.** `bench/jsonl-file.js` (50k JSONL rows fixture, `nano-bench` driven) compares the new file-edge components against the equivalent `fs.createReadStream + parserStream + … + stringerStream + fs.createWriteStream` arrangement. Round-trip is ~40% faster; parse-with-in-pipeline-work is ~10% faster; parse-and-drain-externally is ~20% slower (the per-token gen async-bridge cost — same lesson as the sink-placement principle stream-json saw in its 2026-05-28 file-edge bench). See the bench header for which shape applies to which workload.
+- **Bench.** `bench/jsonl-file.js` (50k JSONL rows fixture, `nano-bench` driven) compares the new file-edge components against the equivalent `fs.createReadStream + parserStream + ... + stringerStream + fs.createWriteStream` arrangement. Round-trip is ~40% faster; parse-with-in-pipeline-work is ~10% faster; parse-and-drain-externally is ~20% slower (the per-token gen async-bridge cost &mdash; same lesson as the sink-placement principle stream-json saw in its 2026-05-28 file-edge bench). See the bench header for which shape applies to which workload.
 
 - **stream-json proxy unblocked.** The `errorIndicator` / `checkedParse` API absorption makes stream-json's `src/core/jsonl/parser.js` a candidate to collapse to a proxy re-export of stream-chain's parser plus a couple of aliases. The stream-json side ships when its peerdep is bumped to `^4.2.0` (separate session).
 
@@ -94,11 +94,11 @@ credits.
 
 - **Docs lead.** README gained a new "JSONL" section with a `chain()`-based round-trip example, `wiki/jsonl.md` grew a "File-edge composites" section, `wiki/utils.md` grew "Driving gen pipelines" and "Block I/O (Node-only)" sections, `wiki/benchmarks.md` was rewritten to match the actual `bench/` contents, and `wiki/Home.md` index links the new helpers and components.
 
-## 4.1.1 — 2026-05-24
+## 4.1.1 &mdash; 2026-05-24
 
 **Patch release.** A performance release: the four compositors now share one
 sync-when-possible executor, and a memory-growth bug on backpressured `many()`
-expansion is fixed. No public API change and no behavior change — the full test
+expansion is fixed. No public API change and no behavior change &mdash; the full test
 suite passes identically before and after.
 
 ### Internal: the shared executor
@@ -110,9 +110,9 @@ suite passes identically before and after.
   **sync-when-possible, value-or-promise executor**: it threads a value through
   the function-list and emits via a `push` callback, staying fully synchronous
   until the first real promise (an async stage, a thenable value, or a
-  backpressuring push) appears — then it suspends and resumes. Synchronous
+  backpressuring push) appears &mdash; then it suspends and resumes. Synchronous
   pipelines no longer pay a per-item microtask. `exec` is internal (not exported).
-- **`gen()` is now a push→pull bridge** over the shared executor rather than a
+- **`gen()` is now a push&rarr;pull bridge** over the shared executor rather than a
   recursive `async function*`; the legacy trampoline is retained as `gen.next`
   for compatibility but is no longer used internally.
 - The bounded-queue guarantee is unchanged: the executor honors the `push`
@@ -122,34 +122,34 @@ suite passes identically before and after.
 
 ### Fixed
 
-- **O(n)→O(1) allocation on backpressured `many()`.** When a single input
+- **O(n)&rarr;O(1) allocation on backpressured `many()`.** When a single input
   expanded to a chunk-sized `many([...])` and the consumer backpressured from the
   first element, the `many()` (and `flush`) traversal allocated one closure +
-  promise **per remaining element** — O(N) live allocations, observable as heavy
+  promise **per remaining element** &mdash; O(N) live allocations, observable as heavy
   GC on large fan-outs (e.g. a JSON tokenizer emitting one `many(tokens)` per
   input buffer). Both paths are now resumable, allocating one closure **per
   actual suspension**. A heap-delta regression gate
   (`bench/json-exec/correctness/bounded-alloc.js`) pins the allocation flat
-  across N = 1e4…1e6.
+  across N = 1e4&hellip;1e6.
 
 ### Performance
 
-- Executor-layer microbenchmarks (synthetic, nano-bench): `asStream` ≈ 26%
-  faster, `asWebStream` ≈ 10% faster than the old `applyFns` path; `exec` is the
+- Executor-layer microbenchmarks (synthetic, nano-bench): `asStream` &asymp; 26%
+  faster, `asWebStream` &asymp; 10% faster than the old `applyFns` path; `exec` is the
   fastest of the in-process `fun`/`gen`/`exec` trio.
 - End-to-end against [stream-json](https://www.npmjs.com/package/stream-json) via
-  `npm link`: real `createReadStream` file pipelines 20–26% faster
+  `npm link`: real `createReadStream` file pipelines 20&ndash;26% faster
   (json-filter, json-transform, json-count); a chunk-size sweep that previously
   blew up on whole-document input is now flat across chunk sizes.
 
 ### Notes
 
-- No source change is required to benefit — the gains are automatic. See the
-  updated [Migration guide § 4](./Migration-V3-to-V4) and [asStream](./asStream) /
+- No source change is required to benefit &mdash; the gains are automatic. See the
+  updated [Migration guide &sect; 4](./Migration-V3-to-V4) and [asStream](./asStream) /
   [asWebStream](./asWebStream) for the revised backpressure description (the
   earlier "~40% async penalty" caveat no longer applies).
 
-## 4.1.0 — 2026-05-22
+## 4.1.0 &mdash; 2026-05-22
 
 **Minor release.** Web Streams parity across the utility surface. Every
 Node-substrate primitive now has a Web counterpart with matching contract;
@@ -277,7 +277,7 @@ All four runtimes green: Node 26 / Bun 1.3.14 / Deno 2.7 / headless
 Chromium via `tape-six-playwright`. ts-check + js-check + Prettier
 clean.
 
-## 4.0.2 — 2026-05-21
+## 4.0.2 &mdash; 2026-05-21
 
 **Patch release.** Restores `fixUtf8Stream()` portability across runtimes
 that don't expose `node:string_decoder`.
@@ -286,7 +286,7 @@ that don't expose `node:string_decoder`.
 
 - **`fixUtf8Stream()` no longer breaks browser consumers.** 4.0.1's
   `import {StringDecoder} from 'node:string_decoder'` at module top crashed
-  every browser ESM consumer of a fixUtf8Stream user on load — before any
+  every browser ESM consumer of a fixUtf8Stream user on load &mdash; before any
   test or code ran. The bare `node:` specifier fails resolution in
   browsers, with no try/catch surface above.
 
@@ -299,12 +299,12 @@ that don't expose `node:string_decoder`.
   the same idiom as [`tape-six`](https://github.com/uhop/tape-six)'s
   `utils/timer.js`.
 
-  No top-level `await` — `tests/node/test-cjs.cjs` (require-of-ESM interop)
+  No top-level `await` &mdash; `tests/node/test-cjs.cjs` (require-of-ESM interop)
   stays green; an earlier TLA shape broke it across Node, Bun, and Deno
   during exploration.
 
   Decision data: `bench/decoder-stringdecoder-vs-textdecoder.js` (kept
-  in-repo). Node 26: `StringDecoder` 2–4× faster on the decoder hot path;
+  in-repo). Node 26: `StringDecoder` 2&ndash;4&times; faster on the decoder hot path;
   Bun 1.3.14: wash; Deno 2.7: `TextDecoder` beats `StringDecoder` via
   node-compat.
 
@@ -312,7 +312,7 @@ that don't expose `node:string_decoder`.
 
 - **`whenReady()` named export.** Returns a `Promise<void>` that resolves
   when the Node-side upgrade has landed (or immediately on non-Node).
-  Optional — `fixUtf8Stream()` always works; the dispatcher reads the
+  Optional &mdash; `fixUtf8Stream()` always works; the dispatcher reads the
   current implementation at call time, so streams composed before the
   upgrade get the `TextDecoder` stage (correct, small overhead) and
   streams composed after get the `StringDecoder` stage. `await whenReady()`
@@ -323,10 +323,10 @@ that don't expose `node:string_decoder`.
 `src/utils/fixUtf8Stream.d.ts` now types the chunk parameter as
 `string | Uint8Array | typeof none` (was `string | Buffer | typeof none`).
 On Node, `Buffer` extends `Uint8Array`, so existing Node consumers still
-type-check. The `/// <reference types="node" />` directive is gone — the
+type-check. The `/// <reference types="node" />` directive is gone &mdash; the
 file no longer depends on Node-only types.
 
-## 4.0.1 — 2026-05-20
+## 4.0.1 &mdash; 2026-05-20
 
 **Patch release.** Two cross-runtime compatibility fixes surfaced during a
 multi-runtime verification pass (Node 26, Bun 1.3.14, Deno 2.7, headless
@@ -334,17 +334,17 @@ Chromium via [tape-six-playwright](https://www.npmjs.com/package/tape-six-playwr
 
 ### Fixes
 
-- **`asWebStream()` crash on Bun ≤1.3.14.** `src/asWebStream.js` listens to
+- **`asWebStream()` crash on Bun &le;1.3.14.** `src/asWebStream.js` listens to
   `controller.signal` inside the `WritableStream` sink's `start(controller)`
-  callback to wake a backpressured write when the writer aborts — without
+  callback to wake a backpressured write when the writer aborts &mdash; without
   it, an aborted writer with a pending drain would deadlock. The signal is
-  per WHATWG Streams §4.5.2 and works on Node 26 and Deno 2.7, but Bun
+  per WHATWG Streams &sect;4.5.2 and works on Node 26 and Deno 2.7, but Bun
   1.3.14's `WritableStreamDefaultController` returns `undefined` for
   `.signal`, causing every `asWebStream` instantiation on Bun to throw
   `TypeError: undefined is not an object (evaluating 'controller.signal.addEventListener')`.
 
   Fix: optional-chained the listener (`controller.signal?.addEventListener(...)`).
-  Bun loses the abort-wakeup safety net until upstream lands the fix — a
+  Bun loses the abort-wakeup safety net until upstream lands the fix &mdash; a
   consumer that aborts a writer with a pending backpressured write would
   deadlock, rare in practice. Normal write/close/cancel paths are unaffected.
 
@@ -352,7 +352,7 @@ Chromium via [tape-six-playwright](https://www.npmjs.com/package/tape-six-playwr
   / [PR #31157](https://github.com/oven-sh/bun/pull/31157). The PR cites
   stream-chain v4 by name as the motivating downstream case and includes a
   regression test labeled "unblocks a pending `write()` from an abort listener
-  — the stream-chain v4 use case." When the PR ships in Bun 1.3.15+, the
+  &mdash; the stream-chain v4 use case." When the PR ships in Bun 1.3.15+, the
   optional chaining becomes a no-op and the abort-wakeup safety net is
   restored across all four runtimes.
 
@@ -361,19 +361,19 @@ Chromium via [tape-six-playwright](https://www.npmjs.com/package/tape-six-playwr
   this to the built-in fine, but Deno requires the explicit `node:` prefix
   for any built-in module import (`TypeError: Import "string_decoder" not a
 dependency`). Fix: `import {StringDecoder} from 'node:string_decoder'`.
-  ESM hygiene anyway — the bare specifier has been deprecated in favor of
+  ESM hygiene anyway &mdash; the bare specifier has been deprecated in favor of
   `node:` prefixes since Node 16.
 
-### Internal — test suite reorganization
+### Internal &mdash; test suite reorganization
 
 The test directory is now organized by execution environment, mirroring
 [`tape-six`'s configuration schema](https://github.com/uhop/tape-six/blob/master/TESTING.md#configuring-test-discovery):
 
-- `tests/core/` — substrate-agnostic tests (use the `runChain(transducers, input)`
+- `tests/core/` &mdash; substrate-agnostic tests (use the `runChain(transducers, input)`
   helper from `tests/web-helpers.js`, which drives a `/web` chain internally).
   Runs in browser AND CLI.
-- `tests/web/` — Web Streams substrate. Runs in browser AND CLI.
-- `tests/node/` — Node Streams substrate. Runs only in CLI.
+- `tests/web/` &mdash; Web Streams substrate. Runs in browser AND CLI.
+- `tests/node/` &mdash; Node Streams substrate. Runs only in CLI.
 
 Configured via `tape6.tests` (core + web) and `tape6.cli` (node) in
 `package.json`. The split lets the same test set drive Node 26, Bun 1.3.14,
@@ -389,7 +389,7 @@ default `3000` collision). Runs the browser-safe subset: 113 tests / 166
 asserts covering `asWebStream`, `/web` chain, `webStreamPuller`, and `defs`
 in a real browser engine.
 
-Two Bun-specific feature-probe skips were added in this release —
+Two Bun-specific feature-probe skips were added in this release &mdash;
 `tests/web/test-asWebStream-lifecycle.js` and `tests/web/test-webStreamPuller.js`
 each detect the relevant Bun spec gaps at test start and `t.skipTest(...)`
 rather than failing. They auto-unskip when Bun ships the matching fixes,
@@ -412,7 +412,7 @@ Workaround documented in `AGENTS.md`: `npm install --ignore-scripts` then
 `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64 npx playwright install
 chromium`. Install-time only; runtime needs no env.
 
-## 4.0.0 — 2026-05-20
+## 4.0.0 &mdash; 2026-05-20
 
 **Major release.** Substantial substrate and API expansion; small but breaking
 adjustments for CJS callers and existing consumers. See the dedicated
@@ -422,7 +422,7 @@ adjustments for CJS callers and existing consumers. See the dedicated
 
 - **ESM-only distribution.** The package is `"type": "module"`. The 3.x
   fallback that exposed `chain` as a callable from `require('stream-chain')`
-  is gone — CJS callers now destructure: `const {chain} = require('stream-chain')`.
+  is gone &mdash; CJS callers now destructure: `const {chain} = require('stream-chain')`.
   Was the only required source change for most callers.
 - **Node 22+ floor.** Drops Node 16, 18, 20. Current supported majors are
   22, 24, 26 (latest minor of each).
@@ -433,7 +433,7 @@ adjustments for CJS callers and existing consumers. See the dedicated
   pipelines (the `applyFns` path is now `async` end-to-end). Benefit:
   bounded memory under unbounded expansion. No source change needed.
 - **Generators-yield-plain convention.** Generators (sync `function*` and
-  async `async function*`) must yield plain values only — not `none`,
+  async `async function*`) must yield plain values only &mdash; not `none`,
   `stop`, `many(...)`, or `finalValue(...)`. 3.x was inconsistent about
   handling these from generator output; 4.x is explicit that the behavior
   is undefined.
@@ -443,22 +443,22 @@ adjustments for CJS callers and existing consumers. See the dedicated
 The default `stream-chain` entry resolves to `stream-chain/node` (the
 canonical Node Streams runtime). Two new substrate-specific subpaths:
 
-- **`stream-chain/web`** — a native Web Streams chain. Returns
+- **`stream-chain/web`** &mdash; a native Web Streams chain. Returns
   `{readable, writable}` pairs built on `ReadableStream` /
-  `WritableStream`. No `node:stream` interop layer — browser-safe and
+  `WritableStream`. No `node:stream` interop layer &mdash; browser-safe and
   works in any environment with the Web Streams substrate.
-- **`stream-chain/core`** — substrate-free composition. Returns a
+- **`stream-chain/core`** &mdash; substrate-free composition. Returns a
   callable async-iterable factory: `(input?) => AsyncGenerator<R>`.
   Useful for `gen()`/`fun()` composition without dragging in either
   substrate.
 
-Existing 3.x code keeps working without source changes — the split is
+Existing 3.x code keeps working without source changes &mdash; the split is
 purely additive.
 
 ### New: `asWebStream(fn[, options])`
 
 Web Streams counterpart to `asStream()`. Returns a native
-`{readable, writable}` duplex pair (NOT a `TransformStream` — its
+`{readable, writable}` duplex pair (NOT a `TransformStream` &mdash; its
 `transform()` callback can't suspend mid-call for per-item drain).
 Per-item backpressure via a custom `pull()` callback that wakes a
 pending-drain Promise. Options accept Web Streams' standard
@@ -484,7 +484,7 @@ and breaks out of `for await` without destroying the source.
 
 `makeWebStreamPuller(readable)` wraps a Web `ReadableStream` similarly
 (built on `stream[Symbol.asyncIterator]({preventCancel: true})`) plus a
-`cancel(reason)` extension method — the iterator-protocol `return()`
+`cancel(reason)` extension method &mdash; the iterator-protocol `return()`
 can't carry a cancel reason cleanly.
 
 Both intended for downstream consumers (stream-join, stream-sorting)
@@ -522,16 +522,16 @@ Each ships with regression tests in `tests/test-asStream-lifecycle.js` and
 
 ### Internal: type-guard + helper consolidation
 
-- `isNodeStream` defensive helper in `src/index.js` removed — no longer
+- `isNodeStream` defensive helper in `src/index.js` removed &mdash; no longer
   needed once web-stream guards drop the `!isNodeStream` check (Node and
   Web streams have non-overlapping method sets).
 - `asStream.js` and `asWebStream.js` simplified: dropped the inline
   "is plain value" fast-path (sync-when-possible `processValue` covers
   it), dropped duplicated stop-handler boilerplate, hoisted helpers
   (`unblockDrain`, `closeReadable`, `errorReadable`, `absorbStop`).
-  Net: `asStream.js` 271 → 248 lines, `asWebStream.js` 302 → 282 lines.
+  Net: `asStream.js` 271 &rarr; 248 lines, `asWebStream.js` 302 &rarr; 282 lines.
 - `Many`-array iteration in the slow path no longer allocates an array
-  iterator — walks the values directly with promise-chaining only when
+  iterator &mdash; walks the values directly with promise-chaining only when
   needed.
 
 ### Test infrastructure
@@ -558,17 +558,17 @@ Each ships with regression tests in `tests/test-asStream-lifecycle.js` and
 
 ### Conventions captured for the fleet
 
-- Generators yield plain values — documented in
-  [wiki/defs.md § Convention](./defs#convention-generators-yield-plain-values).
+- Generators yield plain values &mdash; documented in
+  [wiki/defs.md &sect; Convention](./defs#convention-generators-yield-plain-values).
 - If a module declares `export default X`, it must also declare
   `export {X}` for the same value. Fleet-wide rule, documented as
   `topics/esm-default-export-with-named-mirror` and slice 17 of the
   `fleet-conventions-bundle`.
 
-## 3.6.3 — 2026-05-13
+## 3.6.3 &mdash; 2026-05-13
 
 **TypeScript inference fixes for nested and cross-type pipe compositions.**
-Pure type-system patch — no runtime changes. Two distinct bugs found via
+Pure type-system patch &mdash; no runtime changes. Two distinct bugs found via
 strict probes of the existing 3.6.2 typings:
 
 ### chain-of-chain `W` / `R` propagation
@@ -591,7 +591,7 @@ recovers both type parameters.
 
 `fun(...fns)` returns `(arg) => Many<R> | Promise<Many<R>>`. When that
 function appeared inside another `fun`, `gen`, or `chain`, the outer's
-`Ret` ran `OutputType<F>` over the union — and `UnpackReturnType` checked
+`Ret` ran `OutputType<F>` over the union &mdash; and `UnpackReturnType` checked
 `ReturnType<F> extends Promise<unknown>` against the _whole_ union. The
 check failed on the `Many<R>` arm, the unwrap fell through unchanged, and
 the inner `Promise<Many<R>>` leaked downstream as `R | Promise<Many<R>>`.
@@ -600,37 +600,37 @@ For `fun-of-fun` the pollution compounded to
 
 Fix: rewrite `UnpackReturnType` as a thin shim over a naked-T inner alias
 that distributes over union members and recurses on `Promise<infer U>`.
-Same form (`AsyncGenerator → Generator → Promise-recurse → T`) handles
+Same form (`AsyncGenerator -> Generator -> Promise-recurse -> T`) handles
 `Promise<Promise<X>>` and the union arms uniformly.
 
-### Test coverage — composition matrix
+### Test coverage &mdash; composition matrix
 
 Every pipe-like API (`chain`, `fun`, `gen`, `asStream`) is now exercised
 in every structurally-permitted position (first / middle / last) of every
 other pipe-like API. New tests cover:
 
 - Nested-position guards: `chain([fn, X, fn])`, `fun(fn, X, fn)`,
-  `gen(fn, X, fn)` for `X ∈ {fun, gen, asStream, nested chain}`.
+  `gen(fn, X, fn)` for `X in {fun, gen, asStream, nested chain}`.
 - First-position guards: chain output as first item, `fun(fun-out, fn)`,
   `gen(gen-out, fn)`, plus the cross-type pairings.
 - Threading verification: a deliberately-mismatched-middle repro confirmed
   TypeScript pinpoints the mismatch on the middle item via the
   `ChainList` / `FnList` `Ret<F1, I>` walk.
 
-Typings test count: 56 → 68 (`tests/test-typings-chain.mts` +
+Typings test count: 56 &rarr; 68 (`tests/test-typings-chain.mts` +
 `tests/test-typings-gen-fun.mts`).
 
 ### Fleet conventions
 
 Tarball now includes `AGENTS.md` and `ARCHITECTURE.md` alongside the
 existing `llms.txt` / `llms-full.txt` per
-[[topics/tarball-ai-docs-convention]] — useful for AI tools in downstream
+[[topics/tarball-ai-docs-convention]] &mdash; useful for AI tools in downstream
 projects discovering the package via `npm install`.
 
 ### Dev deps
 
-`@types/node ^25.6.0 → ^25.7.0`, `nano-benchmark ^1.0.15 → ^1.0.16`,
-`tape-six ^1.8.0 → ^1.9.0`, `tape-six-proc ^1.2.8 → ^1.2.9`.
+`@types/node ^25.6.0 -> ^25.7.0`, `nano-benchmark ^1.0.15 -> ^1.0.16`,
+`tape-six ^1.8.0 -> ^1.9.0`, `tape-six-proc ^1.2.8 -> ^1.2.9`.
 
 ## Earlier releases
 
@@ -640,7 +640,7 @@ canonical record for those versions.
 
 - 3.6.2 _Improved TS typings: `ChainOutput<W, R>` propagates `R` to events and methods (thx [Scover](https://github.com/5cover)). Updated deps._
 - 3.6.1 _Technical release: updated deps._
-- 3.6.0 _Performance: sync-first `fun()` (~2.5× faster for sync pipelines, now returns `Many | Promise<Many>`). Sync fast path in `gen()` (~1.6× faster). Documented `null`/`undefined` handling differences. Wiki: renamed V2 files for Windows compatibility._
+- 3.6.0 _Performance: sync-first `fun()` (~2.5&times; faster for sync pipelines, now returns `Many | Promise<Many>`). Sync fast path in `gen()` (~1.6&times; faster). Documented `null`/`undefined` handling differences. Wiki: renamed V2 files for Windows compatibility._
 - 3.5.1 _Fixed `finish` event not firing after `stop`. Web stream detection uses duck-typing instead of `instanceof` (supports non-standard web streams) (thx [Alex Yang](https://github.com/himself65)). Performance: unified fast path in `asStream()`._
 - 3.5.0 _Variadic `combineMany()` and `combineManyMut()`. Fixed `readableFrom()` unhandled rejection bug. Improved TS typings, docs, and `package.json` metadata._
 - 3.4.1 _Improved TS typings, added TypeScript typing tests, cleaned up dead code._

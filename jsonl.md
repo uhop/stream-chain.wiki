@@ -9,9 +9,9 @@ Substrate parity: parser and stringer are available for both Node Streams and We
 | [parserStream](#jsonlparserstreamjs)     | [parserWebStream](#jsonlparserwebstreamjs)     |
 | [stringerStream](#jsonlstringerstreamjs) | [stringerWebStream](#jsonlstringerwebstreamjs) |
 
-The substrate-free `parser()` function works on both sides &mdash; lift it via `asStream`/`asWebStream` (or just drop it into a `chain([...])` — the chain factory does the lifting for you).
+The substrate-free `parser()` function works on both sides &mdash; lift it via `asStream`/`asWebStream` (or just drop it into a `chain([...])` &mdash; the chain factory does the lifting for you).
 
-For reading from / writing to local files, the [file-edge composites](#file-edge-composites) (`parseFile` / `stringerToFile`) replace the `fs.createReadStream(...) → parserStream() → ...` and `... → stringerStream() → fs.createWriteStream(...)` patterns with a single fused pipeline that skips the per-chunk Transform/Writable boundaries &mdash; substantially faster for round-trip workloads.
+For reading from / writing to local files, the [file-edge composites](#file-edge-composites) (`parseFile` / `stringerToFile`) replace the `fs.createReadStream(...) -> parserStream() -> ...` and `... -> stringerStream() -> fs.createWriteStream(...)` patterns with a single fused pipeline that skips the per-chunk Transform/Writable boundaries &mdash; substantially faster for round-trip workloads.
 
 Sections on this page:
 
@@ -49,7 +49,7 @@ The returned function is constructed with [gen()](./gen).
 
 A raw export complements the streaming form:
 
-- `jsonlParser(options?)` &mdash; the per-line factory without the `fixUtf8Stream → lines` input front. Use when chunks already arrive line-aligned and the standard front is unnecessary.
+- `jsonlParser(options?)` &mdash; the per-line factory without the `fixUtf8Stream -> lines` input front. Use when chunks already arrive line-aligned and the standard front is unnecessary.
 
 ## Examples
 
@@ -288,7 +288,7 @@ stream-json's JSONL is a re-export of stream-chain's and is deprecated. Swap the
 
 # File-edge composites
 
-For local file workloads, `jsonl/file/parser.js` and `jsonl/file/stringer.js` compose the JSONL parser / stringer with `node:fs/promises`-backed block I/O into a single fused `gen([...])` pipeline. Skipping the per-chunk Transform/Writable boundaries that a `fs.createReadStream → parserStream → ... → stringerStream → fs.createWriteStream` arrangement crosses makes round-trip workloads substantially faster.
+For local file workloads, `jsonl/file/parser.js` and `jsonl/file/stringer.js` compose the JSONL parser / stringer with `node:fs/promises`-backed block I/O into a single fused `gen([...])` pipeline. Skipping the per-chunk Transform/Writable boundaries that a `fs.createReadStream -> parserStream -> ... -> stringerStream -> fs.createWriteStream` arrangement crosses makes round-trip workloads substantially faster.
 
 These are Node-only &mdash; they import `node:fs/promises` and `node:string_decoder`.
 

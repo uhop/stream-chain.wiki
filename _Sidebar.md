@@ -1,12 +1,12 @@
 <!-- markdownlint-disable first-line-heading -->
 
-🔍 [Search the wiki](Home#search)
+&#128269; [Search the wiki](Home#search)
 
 ### [stream-chain 4.x](Home)
 
 - [Intro by examples](Intro)
 - [chain()](<chain()>)
-- [Migration 3.x → 4.x](Migration-V3-to-V4)
+- [Migration 3.x &rarr; 4.x](Migration-V3-to-V4)
 - [Release notes](Release-notes)
 
 **Transducers**

@@ -16,17 +16,17 @@ import {none} from 'stream-chain/defs.js';
 # Convention: generators yield plain values
 
 Sync generator functions (`function*`) and async generator functions
-(`async function*`) — whether passed directly to `asStream()` /
-`asWebStream()` or composed into `gen()` / `fun()` — should yield **plain
+(`async function*`) &mdash; whether passed directly to `asStream()` /
+`asWebStream()` or composed into `gen()` / `fun()` &mdash; should yield **plain
 values only**. They must NOT yield any of the special markers below:
 
-- `defs.none` — generators express "skip this iteration" by simply not
+- `defs.none` &mdash; generators express "skip this iteration" by simply not
   yielding (use `if (cond) continue;` or a guard clause).
-- `defs.stop` — generators stop by returning (or simply running off the
+- `defs.stop` &mdash; generators stop by returning (or simply running off the
   end of the generator body). `return;` ends the generator cleanly.
-- `defs.many(...)` — the whole point of a generator is to produce
+- `defs.many(...)` &mdash; the whole point of a generator is to produce
   multiple values; yield each one separately.
-- `defs.finalValue(...)` — yield the final value and then `return;`.
+- `defs.finalValue(...)` &mdash; yield the final value and then `return;`.
   (Note: this only ends the inner generator. To skip remaining functions
   in the chain, use `finalValue` from a **regular** function, not a
   generator.)
@@ -36,7 +36,7 @@ to `many()` should contain plain values, not other special markers
 (no nested `many(...)`, no `stop`, no `finalValue(...)`).
 
 If a generator does yield one of these markers, or a `many(...)` array
-contains one, the behavior is intentionally undefined — the runtime may
+contains one, the behavior is intentionally undefined &mdash; the runtime may
 pass the value through as opaque data (e.g. a Many object reaches the
 consumer as a literal `{[manySymbol]: 1, values: [...]}`), and downstream
 flushing / stop-handling will not fire.

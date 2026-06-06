@@ -30,7 +30,7 @@
   - [asyncBlockReader()](#utilsasyncblockreaderjs)
   - [asyncBlockWriter()](#utilsasyncblockwriterjs)
 
-# Node ↔ Web mapping
+# Node &harr; Web mapping
 
 For utilities that depend on a stream substrate, every Node counterpart has a Web counterpart with the same contract &mdash; different return shape (Node `Readable`/`Writable`/`Duplex` vs. Web `ReadableStream`/`WritableStream`/`{readable, writable}`), same behavior:
 
@@ -314,7 +314,7 @@ const c = chain([x => x * x]);
 readableWebStreamFrom([1, 2, 3]).pipeThrough(c).pipeTo(/* ... */);
 ```
 
-For the simple "iterable → stream" case, the platform's `ReadableStream.from(iterable)` is enough. Reach for `readableWebStreamFrom` when you need the function-source / promise-resolution / chain-protocol features that the standard built-in doesn't cover.
+For the simple "iterable &rarr; stream" case, the platform's `ReadableStream.from(iterable)` is enough. Reach for `readableWebStreamFrom` when you need the function-source / promise-resolution / chain-protocol features that the standard built-in doesn't cover.
 
 # Stream helpers
 
@@ -341,9 +341,9 @@ chain([
 ]);
 ```
 
-The decoder picks itself: `TextDecoder` by default — works in every runtime
+The decoder picks itself: `TextDecoder` by default &mdash; works in every runtime
 (Node, Bun, Deno, browser). On Node, it asynchronously upgrades to
-`node:string_decoder` (≈2–4× faster on byte chunks) without blocking module
+`node:string_decoder` (&asymp;2&ndash;4&times; faster on byte chunks) without blocking module
 load. The upgrade is fire-and-forget: composing `fixUtf8Stream()` before it
 lands yields a `TextDecoder`-backed stage (still correct); composing after
 yields the faster one.
@@ -355,7 +355,7 @@ landed (or immediately on non-Node):
 ```js
 import fixUtf8Stream, {whenReady} from 'stream-chain/utils/fixUtf8Stream.js';
 
-await whenReady(); // optional — only needed for the Node fast path on first call
+await whenReady(); // optional -- only needed for the Node fast path on first call
 chain([fixUtf8Stream() /* ... */]);
 ```
 

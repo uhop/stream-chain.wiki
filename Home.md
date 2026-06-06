@@ -28,7 +28,7 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 # Search
 
-🔍 **[Search this wiki](https://uhop.github.io/wiki-search/app/?wiki=uhop/stream-chain)** &mdash; ranked, deep-linked search via [wiki-search](https://github.com/uhop/wiki-search); [install the bookmarklet](https://uhop.github.io/wiki-search/) to search in place. Fallback: [GitHub wiki search](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis).
+&#128269; **[Search this wiki](https://uhop.github.io/wiki-search/app/?wiki=uhop/stream-chain)** &mdash; ranked, deep-linked search via [wiki-search](https://github.com/uhop/wiki-search); [install the bookmarklet](https://uhop.github.io/wiki-search/) to search in place. Fallback: [GitHub wiki search](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis).
 
 # Documentation
 
@@ -79,5 +79,5 @@ While many API improvements were made to make streams easy to use, in reality, a
     - `stringer()` (function-pipeline), `stringerStream()` (Node), `stringerWebStream()` (Web).
     - File-edge composites for local files (Node-only): `parseFile()`, `stringerToFile()` &mdash; recommended over the `fs.createReadStream + parserStream` / `stringerStream + fs.createWriteStream` patterns for round-trip workloads.
   - [Typed streams](./typed-streams) &mdash; TypeScript helpers for working with typed streams.
-  - Stream type guards &mdash; see [defs § Stream type guards](./defs#stream-type-guards) for `isReadable/Writable/Duplex` predicates on both substrates.
+  - Stream type guards &mdash; see [defs &sect; Stream type guards](./defs#stream-type-guards) for `isReadable/Writable/Duplex` predicates on both substrates.
 - [Benchmarks](./benchmarks) &mdash; how to run benchmarks and what they measure.

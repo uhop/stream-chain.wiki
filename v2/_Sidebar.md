@@ -1,6 +1,6 @@
 <!-- markdownlint-disable first-line-heading -->
 
-🔍 [Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)
+&#128269; [Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)
 
 ### [stream-chain 2.x](V2-@-Home)
 
