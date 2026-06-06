@@ -18,19 +18,11 @@
 
 # Start here
 
-New to `stream-chain`? Read in this order:
+New to `stream-chain`? Read in this order, then dip into the reference sections below:
 
 1. [Concepts](./Concepts) &mdash; the model (one input &rarr; zero-to-many outputs), why streams, and how performance shaped the design.
 2. [Intro by examples](./Intro) &mdash; those concepts as runnable pipelines; the quickest way to see how it feels.
-3. [chain()](<./chain()>) &mdash; the factory you'll actually call, and every return-value rule.
-4. [Performance](./Performance) &mdash; once it works, how to keep it fast and how to package reusable components.
-
-# Guides
-
-- [Concepts](./Concepts) &mdash; the ideas behind the toolkit; grasp these and it becomes simple.
-- [Intro by examples](./Intro) &mdash; common use cases as runnable code.
-- [Performance](./Performance) &mdash; hints, best practices, and packaging components so they fuse.
-- [Migration 3.x &rarr; 4.x](./Migration-V3-to-V4) &mdash; what changed and how to upgrade.
+3. [Performance](./Performance) &mdash; once it works, how to keep it fast and how to package reusable components.
 
 # API
 
@@ -56,11 +48,9 @@ New to `stream-chain`? Read in this order:
 
 For when it already works and you want more speed or more leverage:
 
-- [Performance](./Performance) &mdash; the fast-path playbook.
 - [highWaterMark](./highWaterMark) &mdash; tuning flow and backpressure.
 - [Benchmarks](./benchmarks) &mdash; how performance is measured, and how to run them.
 - [Typed streams](./typed-streams) &mdash; the TypeScript machinery behind pipeline I/O types.
-- [defs &sect; Stream type guards](./defs#stream-type-guards) &mdash; runtime Node-vs-Web stream predicates.
 
 # Reference
 

@@ -8,13 +8,12 @@
 
 - [Concepts](Concepts)
 - [Intro by examples](Intro)
-- [chain()](<chain()>)
 - [Performance](Performance)
 
-**Guides**
+**API**
 
-- [Migration 3.x &rarr; 4.x](Migration-V3-to-V4)
-- [Release notes](Release-notes)
+- [chain()](<chain()>)
+- [defs](defs)
 
 **Transducers**
 
@@ -38,7 +37,11 @@
 - [highWaterMark](highWaterMark)
 - [Benchmarks](benchmarks)
 - [Typed streams](typed-streams)
-- [defs](defs)
+
+**Reference**
+
+- [Migration 3.x &rarr; 4.x](Migration-V3-to-V4)
+- [Release notes](Release-notes)
 
 ---
 
