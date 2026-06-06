@@ -102,7 +102,7 @@ Beneath [chain()](<./chain()>) are two kinds of primitive.
 The same composition model runs on three substrates. The code you write is the same; pick by environment:
 
 - **`stream-chain` / `stream-chain/node`** (default) &mdash; Node.js streams. The right choice for server-side work.
-- **`stream-chain/web`** &mdash; native [Web Streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API), no Node-stream dependency. Browser-safe. (`/node` and `/web` are interchangeable &mdash; swap if your performance landscape shifts.)
+- **`stream-chain/web`** &mdash; native [Web Streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API), no Node-stream dependency. Browser-safe. (`/node` and `/web` are interchangeable at the `chain()` level &mdash; the same model and the same code inside the chain &mdash; but the streams they hand back have different APIs, so switching substrates is a real port of the surrounding code, not just an import change; see [Performance](./Performance#pick-the-leanest-substrate).)
 - **`stream-chain/core`** &mdash; substrate-free async iterables: no `node:stream`, no Web Streams, just `for await...of`. The leanest base for embedding.
 
 See the [subpath split](./Migration-V3-to-V4#3-subpath-split-node-web-core) for the details and migration notes.
@@ -112,6 +112,12 @@ See the [subpath split](./Migration-V3-to-V4#3-subpath-split-node-web-core) for 
 `stream-chain` works in object mode: it moves records, not raw text or bytes. Turning bytes into objects, and objects back into bytes, happens at the **edges** of the pipeline. A source or sink can be anything that yields or accepts objects &mdash; a database cursor, an HTTP response, [stream-json](https://www.npmjs.com/package/stream-json) assembling tokens into objects, or your own generator.
 
 For the most common on-disk case, **[JSONL](./jsonl)** ([JSON Lines](https://jsonlines.org/)) ships in the box: a parser and a stringer, plus fused file-edge composites `parseFile()` / `stringerToFile()` that read and write JSONL files as a single pipeline stage. JSONL is the batteries-included I/O for object streams &mdash; its [page](./jsonl) covers the full surface.
+
+# TypeScript: a first-class binding
+
+`stream-chain` is implemented in JavaScript, but its TypeScript bindings are not an afterthought &mdash; since 3.x they are part of the design, and one of the larger investments in the library. The type machinery is deliberately sophisticated: it deduces the input and output types of a pipeline from the stages you compose &mdash; including chains nested inside chains &mdash; so the type of `chain([...])` reflects what actually flows through it (see [typed streams](./typed-streams)).
+
+This pays off twice. It helps you write *correct* TypeScript &mdash; a stage whose input does not match the previous stage's output is caught at compile time, not at runtime. And it pays off in a modern editor even when you write plain JavaScript: the same types drive autocompletion, signature hints, and inline documentation, so typing and inspecting `stream-chain` code becomes a source of self-help rather than a trip to the docs.
 
 # How performance shaped this
 
