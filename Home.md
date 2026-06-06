@@ -28,9 +28,7 @@ While many API improvements were made to make streams easy to use, in reality, a
 
 # Search
 
-🔍 **[Search the wiki](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis)** &mdash; full-text search over every page (titles and body text).
-
-> The link opens GitHub's search with the box already filled in as `repo:uhop/stream-chain` and the **Wikis** tab selected. Type your terms _after_ the existing text &mdash; e.g. `repo:uhop/stream-chain webStreamPuller`. **Keep the `repo:uhop/stream-chain` part** &mdash; it scopes the search to this wiki; deleting it searches all of GitHub instead. Search is case-insensitive; wrap multi-word phrases in quotes (`"async iterable"`). A GitHub wiki can't host an in-page search box, so this is the native way to search.
+🔍 **[Search this wiki](https://uhop.github.io/wiki-search/app/?wiki=uhop/stream-chain)** &mdash; ranked, deep-linked search via [wiki-search](https://github.com/uhop/wiki-search); [install the bookmarklet](https://uhop.github.io/wiki-search/) to search in place. Fallback: [GitHub wiki search](https://github.com/search?q=repo%3Auhop%2Fstream-chain&type=wikis).
 
 # Documentation
 
