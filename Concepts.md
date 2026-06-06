@@ -15,6 +15,15 @@ That sounds easy &mdash; chain a few functions and you are done. Real pipelines 
 
 Node.js streams solve backpressure, but wiring a pipeline out of them by hand is verbose and easy to get wrong.
 
+# Why streams?
+
+Given the problem, why build on streams at all &mdash; rather than arrays or plain callbacks? Two reasons, both about scale:
+
+- **I/O lives at the edges.** Your data sits in files, sockets, and pipes &mdash; byte and text streams that are read *sequentially*, which is exactly what the runtime and the OS are fastest at. Streams meet the data where it already is.
+- **Backpressure.** When stages run at different speeds, streams let the slow side push back on the fast side, so records never pile up in memory. This is the one feature that makes constant-memory processing of an unbounded feed possible, and it is the main reason `stream-chain` is built on streams.
+
+Everything else &mdash; the functions, the generators, the composition &mdash; exists to make streams *pleasant* to use without giving up either of these.
+
 # The idea
 
 Write each stage as an ordinary function (or generator). `stream-chain` wires your functions &mdash; alongside any streams you already have &mdash; into a single pipeline that handles the streaming, the backpressure, and the lifecycle for you. The result is a standard [Duplex](https://nodejs.org/api/stream.html#stream_class_stream_duplex) stream (or a Web Streams pair, or a bare async iterable &mdash; your choice of substrate), so it drops into pipelines you already have.
@@ -47,13 +56,13 @@ function* (record) {
 
 A generator yields values one at a time and never accumulates, so memory stays flat no matter how much a stage fans out.
 
-A **plain function** can only `return` a single value, so `stream-chain` gives it a small vocabulary to express the rest:
+The generator is the *pure* expression of the model. So why write a plain function at all? **Performance.** A plain function &mdash; even an `async` one &mdash; is faster than an async generator, which carries per-step overhead, so most stages are leaner written plain. `stream-chain` makes plain functions first-class and gives them a small vocabulary to express the same zero-to-many shape:
 
 - Return a value &mdash; pass it on.
 - Return **`chain.none`** &mdash; produce nothing (drop the record).
 - Return **`chain.many([...])`** &mdash; produce several values at once.
 
-`chain.none` and `chain.many` are the *transport* that lets a plain function say what a generator says natively. `many()` collects its values in an array, so it holds them all in memory &mdash; fine for small, bounded fan-out, but for large or unbounded fan-out a generator stage is leaner. (`many([])` can express "no values", but `chain.none` is the cheaper, clearer way to say it &mdash; which is why it exists.)
+`chain.none` and `chain.many` are the *transport* that lets a plain function say what a generator says natively &mdash; so you get the generator model's expressiveness at a plain function's speed. `many()` collects its values in an array, so it holds them all in memory &mdash; fine for small, bounded fan-out, but for large or unbounded fan-out a generator stage is leaner. (`many([])` can express "no values", but `chain.none` is the cheaper, clearer way to say it &mdash; which is why it exists.)
 
 Two more, for advanced control (they work only inside [gen()](./gen) / [fun()](./fun) segments, not raw streams):
 
@@ -86,7 +95,7 @@ Beneath [chain()](<./chain()>) are two kinds of primitive.
 - **[asStream()](./asStream)** &mdash; wraps a function as a Node `Duplex`.
 - **[asWebStream()](./asWebStream)** &mdash; wraps a function as a Web Streams `{readable, writable}` pair, with per-item backpressure.
 
-**[chain()](<./chain()>)** ties it together: it takes an array of functions, arrays, and streams, groups the runs of functions into a `gen()` for efficiency, and returns one `Duplex` you compose with `.pipe()` like any other stream.
+**[chain()](<./chain()>)** ties it together: it takes an array of functions, arrays, and streams and returns one `Duplex` you compose with `.pipe()` like any other stream. Crucially, it **groups runs of consecutive functions into a single `gen()`** instead of giving each its own stream: a `Duplex` per stage would pay Node's stream-machinery cost at every boundary, so merging the function-only runs keeps those boundaries off the hot path. ([How performance shaped this](#how-performance-shaped-this) collects the reasoning.)
 
 # Three substrates: node, web, core
 
@@ -104,10 +113,21 @@ See the [subpath split](./Migration-V3-to-V4#3-subpath-split-node-web-core) for 
 
 For the most common on-disk case, **[JSONL](./jsonl)** ([JSON Lines](https://jsonlines.org/)) ships in the box: a parser and a stringer, plus fused file-edge composites `parseFile()` / `stringerToFile()` that read and write JSONL files as a single pipeline stage. JSONL is the batteries-included I/O for object streams &mdash; its [page](./jsonl) covers the full surface.
 
+# How performance shaped this
+
+The model is simple; the *implementation* is shaped almost entirely by one fact &mdash; `stream-chain` is built for huge data, where a tiny per-record cost multiplied by billions of records becomes hours or days. Small, compounding gains are worth real design effort, and three of the choices above come straight from that:
+
+- **Plain functions are first-class, not only generators** &mdash; because a plain function (even `async`) outruns an async generator.
+- **Consecutive functions are merged into one segment** &mdash; because a stream per stage would pay Node's stream-machinery cost at every boundary.
+- **Two stream substrates, not one** &mdash; Web Streams are portable and convenient but currently slower than Node streams, so `stream-chain` keeps both rather than standardising on the slower one.
+
+None of this changes what you *write* &mdash; it stays "a function (or generator) per stage." It only changes what runs underneath. For the hands-on side &mdash; when streaming helps, how to keep stages on the fast path, and the numbers &mdash; see [Performance](./Performance) and [Benchmarks](./benchmarks).
+
 # Where to go next
 
 - **[Intro by examples](./Intro)** &mdash; these concepts as runnable pipelines.
 - **[chain()](<./chain()>)** &mdash; the full factory API and every return-value rule.
 - **[JSONL](./jsonl)** &mdash; reading and writing object streams from files.
 - **[highWaterMark](./highWaterMark)** &mdash; tuning the flow and backpressure.
+- **[Performance](./Performance)** &mdash; hints and best practices for going fast.
 - **[Benchmarks](./benchmarks)** &mdash; how performance is measured.
