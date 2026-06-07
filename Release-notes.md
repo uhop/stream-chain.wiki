@@ -5,6 +5,21 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.3 &mdash; 2026-06-07
+
+**Patch release.** Resource-cleanup fixes in the functional (`pipe` / `gen`) path and the `asyncBlock*` helpers, plus richer error reporting when cleanup itself fails. No API changes.
+
+### Fixed
+
+- **`pipe()` flushes in a `finally`.** A `stop`, throw, or early `break` in the data pass previously skipped the end-of-input flush, so a flushable sink's `final()` (e.g. `asyncBlockWriter` / `stringerToFile` closing its `FileHandle`) never ran &mdash; a confirmed file-handle leak (measured +1 fd). The flush now always runs.
+- **`asyncBlockWriter` / `asyncBlockReader` always release their handle.** A failed final write no longer skips the writer's `close()`; a throwing `close()` in the reader no longer masks the body error. `exec.abort` no longer silently drops the source generator's cleanup error.
+- **Cleanup double-faults become an `AggregateError`.** When an operation and its cleanup both throw, the two are reported together &mdash; `.errors` in chronological `[first, second]` order &mdash; instead of one masking the other. Wrapping happens only when the primary is a real `Error`, so `gen()`'s non-`Error` cancel sentinel keeps its identity. Single failures still propagate unwrapped (a bare `Stop` is still a `Stop`).
+
+### Notes
+
+- **`stop` / `finalValue` are documented as supported from generators** (`none` / `many` stay pointless there &mdash; a generator expresses both natively via `yield` / `yield*`). The rule: issue `stop` / `finalValue`, then `return`. Stream pipelines absorb a `stop` as a clean end; functional pipelines propagate it (catch for cleanup).
+- The `finalValue` auto-exit-generator alternative was benchmarked and rejected (a consistent ~2&ndash;3% regression on the generator-stage hot path); the documented rule above is the contract.
+
 ## 4.2.2 &mdash; 2026-05-29
 
 **Patch release.** A correctness fix in the shared executor &mdash; source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines &mdash; plus removal of dead, undocumented runtime exports.
