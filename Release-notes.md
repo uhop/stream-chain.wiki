@@ -5,6 +5,14 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.5 &mdash; 2026-06-07
+
+**Patch release.** Plugs a file-descriptor leak in `asyncBlockWriter` on its own write failure. No API changes.
+
+### Fixed
+
+- **`asyncBlockWriter` releases its `FileHandle` when its own block write fails.** Previously only the _final_ tail-write path (`final()`) released the handle on failure; a failure in a **data-pass** block write (or the lazy open it triggers) leaked the fd, because the flushable's `final()` never runs on an aborted pipeline. The data-pass `write()` is now guarded the same way: on failure it closes the handle before the error propagates, and a write+close double-fault still surfaces an `AggregateError([writeErr, closeErr])` in that order. This covers the stage's **own** I/O failures only &mdash; a resource-owning sink still cannot observe an _unrelated_ stage throwing elsewhere in the pipe; release from your own `catch`/`finally` for that case. Regression test in `tests/node/test-resource-cleanup.js`.
+
 ## 4.2.4 &mdash; 2026-06-07
 
 **Patch release.** Fixes a regression introduced in 4.2.3: a failed `pipe()` could throw a spurious `AggregateError` carrying the same error twice. No API changes.
