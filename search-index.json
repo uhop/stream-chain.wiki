@@ -610,9 +610,9 @@
       "id": 75,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "4.2.3 — 2026-06-07",
-      "anchor": "423--2026-06-07",
-      "text": "Patch release. Resource-cleanup fixes in the functional (pipe / gen) path and the asyncBlock helpers, plus richer error reporting when cleanup itself fails. No API changes."
+      "heading": "4.2.4 — 2026-06-07",
+      "anchor": "424--2026-06-07",
+      "text": "Patch release. Fixes a regression introduced in 4.2.3: a failed pipe() could throw a spurious AggregateError carrying the same error twice. No API changes."
     },
     {
       "id": 76,
@@ -620,7 +620,7 @@
       "title": "Release notes",
       "heading": "Fixed",
       "anchor": "fixed",
-      "text": "pipe() flushes in a finally. A stop, throw, or early break in the data pass previously skipped the end-of-input flush, so a flushable sink's final() (e.g. asyncBlockWriter / stringerToFile closing its FileHandle) never ran — a confirmed file-handle leak (measured +1 fd). The flush now always runs. asyncBlockWriter / asyncBlockReader always release their handle. A failed final write no longer skips the writer's close(); a throwing close() in the reader no longer masks the body error. exec.abort no longer silently drops the source generator's cleanup error. Cleanup double-faults become an AggregateError. When an operation and its cleanup both throw, the two are reported together — .errors in chronological [first, second] order — instead of one masking the other. Wrapping happens only when the primary is a real Error, so gen()'s non-Error cancel sentinel keeps its identity. Single failures still propagate unwrapped (a bare Stop is still a Stop)."
+      "text": "A failed pipe() propagates the original error, not an AggregateError. 4.2.3 ran pipe()'s end-of-input flush in a finally, so on a data-pass error it re-drove the pipeline to flush. A stateful flushable that throws before consuming its buffer (e.g. stream-json's jsonVerifier on malformed input) then re-ran the same work over the same dirty buffer and threw a second, logically-identical error — which pipe() wrapped as AggregateError([E, E]), obscuring the real error and its {message, line, pos, offset} fields. pipe() now flushes only after the data pass completes: a throw propagates and the flush is skipped. An exception is not recoverable — a failed pipeline is not finalized."
     },
     {
       "id": 77,
@@ -628,15 +628,15 @@
       "title": "Release notes",
       "heading": "Notes",
       "anchor": "notes",
-      "text": "stop / finalValue are documented as supported from generators (none / many stay pointless there — a generator expresses both natively via yield / yield). The rule: issue stop / finalValue, then return. Stream pipelines absorb a stop as a clean end; functional pipelines propagate it (catch for cleanup). The finalValue auto-exit-generator alternative was benchmarked and rejected (a consistent 2–3% regression on the generator-stage hot path); the documented rule above is the contract."
+      "text": "The flush no longer runs on stop, a throw, or an early break. Finalizing a pipeline that didn't complete is wrong (it re-runs failed work and emits partial tails); the flush is reserved for clean completion. Resource-owning source stages still release inline (a generator source gets it.return() from the executor's abort path, unchanged since 4.2.2). A resource-owning sink that needs release on abort guards its own code with try/catch, or the caller does so in a catch/finally — the exception always propagates intact, never suppressed, so it stays actionable. The genuine cleanup-double-fault AggregateError in asyncBlockReader / asyncBlockWriter / exec (an I/O op and a separate close() both failing) is unchanged — those combine two genuinely distinct failures and never re-run the work that threw."
     },
     {
       "id": 78,
       "page": "Release-notes",
       "title": "Release notes",
-      "heading": "4.2.2 — 2026-05-29",
-      "anchor": "422--2026-05-29",
-      "text": "Patch release. A correctness fix in the shared executor — source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines — plus removal of dead, undocumented runtime exports."
+      "heading": "4.2.3 — 2026-06-07",
+      "anchor": "423--2026-06-07",
+      "text": "Patch release. Resource-cleanup fixes in the functional (pipe / gen) path and the asyncBlock helpers, plus richer error reporting when cleanup itself fails. No API changes."
     },
     {
       "id": 79,
@@ -644,10 +644,34 @@
       "title": "Release notes",
       "heading": "Fixed",
       "anchor": "fixed-1",
-      "text": "Source generators are released on abnormal termination. exec's generator driver (nextGen) left a source generator suspended at its yield when iteration ended abnormally — a downstream stage throwing, a consumer cancelling (for-await break), or a stop. Its finally {} never ran, so a resource-owning source leaked: asyncBlockReader's FileHandle was never closed, and Node's GC finalizer later raised ERRINVALIDSTATE: A FileHandle object was closed during garbage collection. nextGen now calls it.return() on abnormal exit (awaited for an async generator) before re-throwing the original error — matching for await...of's AsyncIteratorClose semantics, where the original error wins over any cleanup error. This affects the pure pipe/drain (gen()) path used by parseFile() and stringerToFile() on errors or early termination; the asStream / asWebStream paths already cleaned up via the Node Duplex / stream destroy lifecycle."
+      "text": "pipe() flushes in a finally. A stop, throw, or early break in the data pass previously skipped the end-of-input flush, so a flushable sink's final() (e.g. asyncBlockWriter / stringerToFile closing its FileHandle) never ran — a confirmed file-handle leak (measured +1 fd). The flush now always runs. asyncBlockWriter / asyncBlockReader always release their handle. A failed final write no longer skips the writer's close(); a throwing close() in the reader no longer masks the body error. exec.abort no longer silently drops the source generator's cleanup error. Cleanup double-faults become an AggregateError. When an operation and its cleanup both throw, the two are reported together — .errors in chronological [first, second] order — instead of one masking the other. Wrapping happens only when the primary is a real Error, so gen()'s non-Error cancel sentinel keeps its identity. Single failures still propagate unwrapped (a bare Stop is still a Stop)."
     },
     {
       "id": 80,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Notes",
+      "anchor": "notes-1",
+      "text": "stop / finalValue are documented as supported from generators (none / many stay pointless there — a generator expresses both natively via yield / yield). The rule: issue stop / finalValue, then return. Stream pipelines absorb a stop as a clean end; functional pipelines propagate it (catch for cleanup). The finalValue auto-exit-generator alternative was benchmarked and rejected (a consistent 2–3% regression on the generator-stage hot path); the documented rule above is the contract."
+    },
+    {
+      "id": 81,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "4.2.2 — 2026-05-29",
+      "anchor": "422--2026-05-29",
+      "text": "Patch release. A correctness fix in the shared executor — source generators are now released when a pipeline ends abnormally, closing a file-handle leak on file-backed pipelines — plus removal of dead, undocumented runtime exports."
+    },
+    {
+      "id": 82,
+      "page": "Release-notes",
+      "title": "Release notes",
+      "heading": "Fixed",
+      "anchor": "fixed-2",
+      "text": "Source generators are released on abnormal termination. exec's generator driver (nextGen) left a source generator suspended at its yield when iteration ended abnormally — a downstream stage throwing, a consumer cancelling (for-await break), or a stop. Its finally {} never ran, so a resource-owning source leaked: asyncBlockReader's FileHandle was never closed, and Node's GC finalizer later raised ERRINVALIDSTATE: A FileHandle object was closed during garbage collection. nextGen now calls it.return() on abnormal exit (awaited for an async generator) before re-throwing the original error — matching for await...of's AsyncIteratorClose semantics, where the original error wins over any cleanup error. This affects the pure pipe/drain (gen()) path used by parseFile() and stringerToFile() on errors or early termination; the asStream / asWebStream paths already cleaned up via the Node Duplex / stream destroy lifecycle."
+    },
+    {
+      "id": 83,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Removed",
@@ -655,15 +679,15 @@
       "text": "Dead, undocumented runtime exports. None were typed (all absent from the .d.ts surface) or reachable through a documented entry point: The legacy gen.next async-generator trampoline — gen() has been a push→pull bridge over the shared executor since 4.1.0; the trampoline was retained \"for compatibility\" but had no callers. The fun.next / fun.collect / fun.asArray attachments and their named exports — fun.js now exports {fun} only. The collect / asArray functions remain (used internally). The exec.next / exec.flush property attachments on the internal exec factory — the named next / flush exports (consumed by the four compositors) are unchanged."
     },
     {
-      "id": 81,
+      "id": 84,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Notes",
-      "anchor": "notes-1",
+      "anchor": "notes-2",
       "text": "Minor internal cleanup: one catch { (optional catch binding) where the error binding was already unused."
     },
     {
-      "id": 82,
+      "id": 85,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.2.1 — 2026-05-29",
@@ -671,7 +695,7 @@
       "text": "Patch release. Factory-bundled JSONL entry points — the ergonomic adapter surface stream-json's JSONL needs to delegate here — plus a bugfix removing checkedParse(), which 4.2.0 exposed by mistake."
     },
     {
-      "id": 83,
+      "id": 86,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Added",
@@ -679,23 +703,23 @@
       "text": "Factory-bundled JSONL entries under stream-chain/node/jsonl/ and stream-chain/web/jsonl/. Each is one factory that carries the substrate adapters as methods, so jsonlParser.asStream(options) / jsonlParser.asWebStream(options) (and the stringer equivalents) work without separately importing the suffixed parserStream / parserWebStream modules. stream-chain/node/jsonl/parser.js — jsonlParser() returns the gen() chain; .asStream (Node Duplex) and .asWebStream (Web pair) attached. stream-chain/web/jsonl/parser.js — browser-safe; .asWebStream only (never pulls in node:stream). stream-chain/node/jsonl/stringer.js — jsonlStringer() returns a Node Transform; .asStream is the factory itself, .asWebStream returns a Web TransformStream. stream-chain/web/jsonl/stringer.js — browser-safe; returns a Web TransformStream, .asWebStream is itself. Two curated barrels, stream-chain/node/jsonl and stream-chain/web/jsonl, export {jsonlParser, jsonlStringer} for the substrate (new exports keys back them). The option/item type names match stream-json's — JsonlParserOptions, JsonlItem, JsonlStringerOptions — and a no-op checkErrors? option is accepted, so stream-json's deprecated JSONL users can migrate by changing only the import specifier. See jsonl § Factory-bundled entries for the full surface and a migration table. The four existing JSONL adapter modules now also export their option types (ParserOptions, ParserWebStreamOptions, StringerOptions, StringerWebStreamOptions), previously declared but un-exported."
     },
     {
-      "id": 84,
+      "id": 87,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixed",
-      "anchor": "fixed-2",
+      "anchor": "fixed-3",
       "text": "Removed the standalone checkedParse() export from stream-chain/jsonl/parser.js. It was exposed in 4.2.0 by mistake — it has no use case outside the parser module (used exactly once internally), and the bogus arguments.length-based public signature it shipped with was never exercised. It is inlined back into its single call site. The streaming parser, the errorIndicator API, and ignoreErrors are unaffected."
     },
     {
-      "id": 85,
+      "id": 88,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Notes",
-      "anchor": "notes-2",
+      "anchor": "notes-3",
       "text": "The bundled entries delegate to the existing adapter modules; no parsing/serialization logic is duplicated. The Web-flavored entries are covered by the browser-safety test (no node: imports in their transitive graph). Internal: the per-line JSONL parser was refactored to select its error-handling closure once up front (function-form vs constant errorIndicator, ignoreErrors, default) rather than re-checking per line — behavior is unchanged. These entries exist primarily to unblock stream-json's JSONL delegation: with the adapter surface matched, stream-json can repoint its JSONL re-exports here and eventually delete its own JSONL surface as an import-only swap."
     },
     {
-      "id": 86,
+      "id": 89,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.2.0 — 2026-05-29",
@@ -703,7 +727,7 @@
       "text": "Minor release. New JSONL file-edge components for local-file pipelines, a richer JSONL error-handling API absorbed from stream-json, and a /core chain string-source pass-through fix. Everything else is additive; the only borderline-breaking change is the /core chain no longer iterating a string input character-by-character."
     },
     {
-      "id": 87,
+      "id": 90,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Added",
@@ -711,23 +735,23 @@
       "text": "JSONL file-edge composites under stream-chain/jsonl/file/ (Node-only). parseFile(options) — returns a gen() pipeline shaped as (path) => AsyncGenerator . Internally composes asyncBlockReader with the standard JSONL parser; forwards all parser options. stringerToFile(path, options) — returns a gen() pipeline shaped as (value) => AsyncGenerator . Terminal sink that composes the function-pipeline stringer with asyncBlockWriter; the writer's flushable final() closes the file handle on flush. Drop straight into chain([...]) (the chain factory wraps them into one fused asStream internally), or drive directly with pipe(...) + drain(...) for the substrate-free gen path. See jsonl § File-edge composites for the full story and bench/jsonl-file.js for the round-trip numbers. JSONL errorIndicator API on parser({...}), parserStream, and parserWebStream. Presence-checked ('errorIndicator' in options), so errorIndicator: undefined is meaningful and distinct from \"not set\": errorIndicator: undefined — drop bad lines without bumping the line counter (sequential keys). errorIndicator: null (or any constant) — emit the value in place of the failed line, counter bumps. errorIndicator: (error, input, reviver) => unknown — function form; return value replaces the line, undefined return drops without bumping. The legacy ignoreErrors: true shortcut is preserved unchanged for backwards compatibility (drops but the counter bumps every line → gappy keys). errorIndicator wins when both are set. Raw jsonlParser(options?) — per-line factory without the fixUtf8Stream -> lines input front. For callers whose chunks already arrive line-aligned. Parallels stream-json's jsonParser raw export. Standalone checkedParse(input, reviver?, errorIndicator?) — single-line parser. Behaves exactly like JSON.parse(input, reviver) unless errorIndicator is passed, in which case parse failures invoke the function form (or return the constant) instead of throwing. arguments.length AsyncGenerator over fs/promises.open + StringDecoder('utf8'). asyncBlockWriter(path, options?) — Node-only flushable that buffers and writes fixed-size blocks via fileHandle.write, closing the handle on flush."
     },
     {
-      "id": 88,
+      "id": 91,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixed",
-      "anchor": "fixed-3",
+      "anchor": "fixed-4",
       "text": "/core chain string-source iteration footgun. chain([...])('input.json') previously walked 'i','n','p',... into the first stage because strings carry a Symbol.iterator and /core's outer for await (const v of input) yield g(v) happily iterated them. The driver now passes strings through as a single value, and the same check carves out other non-iterables (numbers, booleans, plain objects, …) so they don't throw on for await either. Arrays, generators, async iterables, Map, Set still iterate as before; null / undefined still yield empty. Borderline-breaking — anyone relying on per-character iteration of a string source loses it (the explicit replacement is [...'hello']). Surfaced 2026-05-28 wiring stream-json's parseFile. Empty JSONL lines now dropped silently across all parser variants. Was: JSON.parse('') threw without ignoreErrors set. This is part of the errorIndicator work and applies uniformly to parser / parserStream / parserWebStream regardless of which error-handling option (if any) is set."
     },
     {
-      "id": 89,
+      "id": 92,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Notes",
-      "anchor": "notes-3",
+      "anchor": "notes-4",
       "text": "Bench. bench/jsonl-file.js (50k JSONL rows fixture, nano-bench driven) compares the new file-edge components against the equivalent fs.createReadStream + parserStream + ... + stringerStream + fs.createWriteStream arrangement. Round-trip is 40% faster; parse-with-in-pipeline-work is 10% faster; parse-and-drain-externally is 20% slower (the per-token gen async-bridge cost — same lesson as the sink-placement principle stream-json saw in its 2026-05-28 file-edge bench). See the bench header for which shape applies to which workload. stream-json proxy unblocked. The errorIndicator / checkedParse API absorption makes stream-json's src/core/jsonl/parser.js a candidate to collapse to a proxy re-export of stream-chain's parser plus a couple of aliases. The stream-json side ships when its peerdep is bumped to ^4.2.0 (separate session). Helpers duplicated for now. pipe, drain, asyncBlockReader, and asyncBlockWriter are intentionally mirrored between stream-chain and stream-json so each package stays self-contained. A future stream-json cleanup will collapse its copies into re-exports from stream-chain. Docs lead. README gained a new \"JSONL\" section with a chain()-based round-trip example, wiki/jsonl.md grew a \"File-edge composites\" section, wiki/utils.md grew \"Driving gen pipelines\" and \"Block I/O (Node-only)\" sections, wiki/benchmarks.md was rewritten to match the actual bench/ contents, and wiki/Home.md index links the new helpers and components."
     },
     {
-      "id": 90,
+      "id": 93,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.1.1 — 2026-05-24",
@@ -735,7 +759,7 @@
       "text": "Patch release. A performance release: the four compositors now share one sync-when-possible executor, and a memory-growth bug on backpressured many() expansion is fixed. No public API change and no behavior change — the full test suite passes identically before and after."
     },
     {
-      "id": 91,
+      "id": 94,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Internal: the shared executor",
@@ -743,15 +767,15 @@
       "text": "Unified exec engine (src/exec.js). gen(), fun(), asStream(), and asWebStream() previously each ran their own fused-pipeline executor; the Node and Web wrappers used an async function applyFns that returned a Promise on every call and awaited between every push. They now share a single sync-when-possible, value-or-promise executor: it threads a value through the function-list and emits via a push callback, staying fully synchronous until the first real promise (an async stage, a thenable value, or a backpressuring push) appears — then it suspends and resumes. Synchronous pipelines no longer pay a per-item microtask. exec is internal (not exported). gen() is now a push→pull bridge over the shared executor rather than a recursive async function; the legacy trampoline is retained as gen.next for compatibility but is no longer used internally. The bounded-queue guarantee is unchanged: the executor honors the push return value, so when an enqueue backpressures it suspends at that push and the readable queue stays at hwm + 1 regardless of how many values one input produces."
     },
     {
-      "id": 92,
+      "id": 95,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixed",
-      "anchor": "fixed-4",
+      "anchor": "fixed-5",
       "text": "O(n)→O(1) allocation on backpressured many(). When a single input expanded to a chunk-sized many([...]) and the consumer backpressured from the first element, the many() (and flush) traversal allocated one closure + promise per remaining element — O(N) live allocations, observable as heavy GC on large fan-outs (e.g. a JSON tokenizer emitting one many(tokens) per input buffer). Both paths are now resumable, allocating one closure per actual suspension. A heap-delta regression gate (bench/json-exec/correctness/bounded-alloc.js) pins the allocation flat across N = 1e4…1e6."
     },
     {
-      "id": 93,
+      "id": 96,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Performance",
@@ -759,15 +783,15 @@
       "text": "Executor-layer microbenchmarks (synthetic, nano-bench): asStream 26% faster, asWebStream 10% faster than the old applyFns path; exec is the fastest of the in-process fun/gen/exec trio. End-to-end against stream-json via npm link: real createReadStream file pipelines 20–26% faster (json-filter, json-transform, json-count); a chunk-size sweep that previously blew up on whole-document input is now flat across chunk sizes."
     },
     {
-      "id": 94,
+      "id": 97,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Notes",
-      "anchor": "notes-4",
+      "anchor": "notes-5",
       "text": "No source change is required to benefit — the gains are automatic. See the updated Migration guide § 4 and asStream / asWebStream for the revised backpressure description (the earlier \"40% async penalty\" caveat no longer applies)."
     },
     {
-      "id": 95,
+      "id": 98,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.1.0 — 2026-05-22",
@@ -775,7 +799,7 @@
       "text": "Minor release. Web Streams parity across the utility surface. Every Node-substrate primitive now has a Web counterpart with matching contract; substrate-agnostic helpers (dataSource, stream type guards) are exposed on every subpath."
     },
     {
-      "id": 96,
+      "id": 99,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New API",
@@ -783,7 +807,7 @@
       "text": "readableWebStreamFrom(iterable | options) in src/utils/readableWebStreamFrom.js. Web Streams counterpart to readableFrom(). Accepts a plain iterable, async iterable, iterator, 0-ary function (sync or async), or {iterable, strategy?} options object. Returns a ReadableStream. Per-item backpressure via desiredSize/pull(). Speaks the chain protocol on the producer side (returned none/null/undefined is skipped, stop terminates, many([...]) fans out, finalValue(v) is unwrapped). For the plain iterable case the platform's ReadableStream.from() is enough; reach for readableWebStreamFrom when you need function-source, promise-resolution, or chain-protocol awareness. reduceWebStream(reducer, initial) / reduceWebStream(options) in src/utils/reduceWebStream.js. Web Streams counterpart to reduceStream(). Returns {writable, result, accumulator} — write into writable, await result for the final accumulator (resolves on clean close, rejects on abort or reducer error), or read the running value any time via the accumulator getter. Reducer is called with this bound to the return object so this.accumulator works inside (parity with reduceStream). parserWebStream(options?) in src/jsonl/parserWebStream.js. Web Streams counterpart to parserStream. One-liner over asWebStream(parser({...})). Same reviver / ignoreErrors contract. Emitted records are {key, value} where key is the zero-based input line index. stringerWebStream(options?) in src/jsonl/stringerWebStream.js. Web Streams counterpart to stringerStream. Implemented as a TransformStream because JSON.stringify is synchronous — the substrate's flush() callback handles the suffix/emptyValue emit, and there's no value in routing terminal text-emission through applyFns's per-chunk Promise allocation (stringer sits downstream of user code, not between intermediate function stages). dataSource(fn) on /web and /core. Moved to src/dataSource.js (substrate-agnostic). Re-exported from all three subpath entries (stream-chain, stream-chain/web, stream-chain/core) and attached as chain.dataSource on each. Node stream type guards in defs.js. isReadableNodeStream, isWritableNodeStream, isDuplexNodeStream joined the Web guards. Shape-based (no node:stream import), so callable from any substrate without pulling Node Streams into a browser bundle. Closes the symmetry with the Web guards (which had been exported since 4.0.0)."
     },
     {
-      "id": 97,
+      "id": 100,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixes",
@@ -791,7 +815,7 @@
       "text": "parser({ignoreErrors: true}) correctly drops bad lines silently. The wiki documented \"all JSON parsing errors are ignored silently\", but the wrapper was emitting {key, value: defs.none} envelopes for unparseable lines — leaking the internal none sentinel to userland. Fix: src/jsonl/parser.js now returns defs.none from the wrapper when parseFn returns none, letting asStream / asWebStream's filter machinery drop the envelope. Both parserStream and parserWebStream inherit the fix through the shared parser() core."
     },
     {
-      "id": 98,
+      "id": 101,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Internal",
@@ -799,7 +823,7 @@
       "text": "Modernization sweep: options && options.X → options?.X across the source tree (20 sites, 10 files). For paired fallback chains, switched || to ?? only after per-site analysis confirmed the left-side type was object-or-undefined (QueuingStrategy, reviver-or-function). For initial-accumulator presence checks ('initial' in options), kept the explicit in operator — ?? would coalesce explicit null accumulators to the default, losing the semantic distinction. reduceStream / reduceWebStream cleanup. Dropped a band-aid 'initial' in options && options.initial !== undefined check that worked around a normalization clobber bug. The wrap step now only writes initial into options when it was actually passed positionally, and a clean 'initial' in options presence check stands on its own. Both substrates aligned. Stream type guards consolidated in defs.js. Node guards moved from inline definitions in src/index.js into defs.js alongside the Web guards. src/index.js now destructures them from the defs namespace like the Web guards. dataSource extracted to its own module. Was inline in src/index.js. Now src/dataSource.js + .d.ts, parallel to gen.js / fun.js. Wiki Node↔Web mapping table added to wiki/utils.md and wiki/jsonl.md headers. wiki/defs.md gained a \"Stream type guards\" section covering both substrates."
     },
     {
-      "id": 99,
+      "id": 102,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Tests",
@@ -807,7 +831,7 @@
       "text": "Test count: 322 tests / 620 asserts on Node (up from 282 / 562 in 4.0.2). Browser bucket: 176 tests (up from 137). New suites: tests/web/test-readableWebStreamFrom.js and tests/web/test-readableWebStreamFrom-lifecycle.js — smoke, protocol features, backpressure, cancel-halts-pump, error propagation. tests/web/test-reduceWebStream.js — positional + options forms, sync + async reducers, abort, reducer-throws, this.accumulator Node-parity, live accumulator getter. tests/web/test-jsonl-parserWebStream.js — smoke, chunked multi-byte boundaries, bad-JSON propagation, ignoreErrors drops bad lines, reviver, roundtrip via stringerWebStream. tests/web/test-jsonl-stringerWebStream.js and tests/web/test-jsonl-stringerWebStream-lifecycle.js — smoke, custom-separator edges, abort, cancel, replacer-throws, empty-stream-flush. tests/core/test-dataSource.js — substrate-agnostic dataSource behavior, per-subpath re-export. tests/node/test-jsonl-parserStream.js — added ignoreErrors test that pins the silently-drops-bad-lines contract on the Node side. All four runtimes green: Node 26 / Bun 1.3.14 / Deno 2.7 / headless Chromium via tape-six-playwright. ts-check + js-check + Prettier clean."
     },
     {
-      "id": 100,
+      "id": 103,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.0.2 — 2026-05-21",
@@ -815,7 +839,7 @@
       "text": "Patch release. Restores fixUtf8Stream() portability across runtimes that don't expose node:stringdecoder."
     },
     {
-      "id": 101,
+      "id": 104,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixes",
@@ -823,7 +847,7 @@
       "text": "fixUtf8Stream() no longer breaks browser consumers. 4.0.1's import {StringDecoder} from 'node:stringdecoder' at module top crashed every browser ESM consumer of a fixUtf8Stream user on load — before any test or code ran. The bare node: specifier fails resolution in browsers, with no try/catch surface above. Fix: src/utils/fixUtf8Stream.js now defaults to a TextDecoder-backed factory (WHATWG standard, available in every supported runtime) and, on Node specifically, asynchronously upgrades to StringDecoder via import('node:stringdecoder').then(...). Bun and Deno stay on TextDecoder per benchmark (Bun: roughly tied; Deno's TextDecoder actually beats its node-compat StringDecoder). Runtime detection uses the same idiom as tape-six's utils/timer.js. No top-level await — tests/node/test-cjs.cjs (require-of-ESM interop) stays green; an earlier TLA shape broke it across Node, Bun, and Deno during exploration. Decision data: bench/decoder-stringdecoder-vs-textdecoder.js (kept in-repo). Node 26: StringDecoder 2–4× faster on the decoder hot path; Bun 1.3.14: wash; Deno 2.7: TextDecoder beats StringDecoder via node-compat."
     },
     {
-      "id": 102,
+      "id": 105,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New API",
@@ -831,7 +855,7 @@
       "text": "whenReady() named export. Returns a Promise that resolves when the Node-side upgrade has landed (or immediately on non-Node). Optional — fixUtf8Stream() always works; the dispatcher reads the current implementation at call time, so streams composed before the upgrade get the TextDecoder stage (correct, small overhead) and streams composed after get the StringDecoder stage. await whenReady() before composition guarantees the Node fast path from the first call."
     },
     {
-      "id": 103,
+      "id": 106,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Types",
@@ -839,7 +863,7 @@
       "text": "src/utils/fixUtf8Stream.d.ts now types the chunk parameter as string | Uint8Array | typeof none (was string | Buffer | typeof none). On Node, Buffer extends Uint8Array, so existing Node consumers still type-check. The /// directive is gone — the file no longer depends on Node-only types."
     },
     {
-      "id": 104,
+      "id": 107,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.0.1 — 2026-05-20",
@@ -847,7 +871,7 @@
       "text": "Patch release. Two cross-runtime compatibility fixes surfaced during a multi-runtime verification pass (Node 26, Bun 1.3.14, Deno 2.7, headless Chromium via tape-six-playwright)."
     },
     {
-      "id": 105,
+      "id": 108,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fixes",
@@ -855,7 +879,7 @@
       "text": "asWebStream() crash on Bun ≤1.3.14. src/asWebStream.js listens to controller.signal inside the WritableStream sink's start(controller) callback to wake a backpressured write when the writer aborts — without it, an aborted writer with a pending drain would deadlock. The signal is per WHATWG Streams §4.5.2 and works on Node 26 and Deno 2.7, but Bun 1.3.14's WritableStreamDefaultController returns undefined for .signal, causing every asWebStream instantiation on Bun to throw TypeError: undefined is not an object (evaluating 'controller.signal.addEventListener'). Fix: optional-chained the listener (controller.signal?.addEventListener(...)). Bun loses the abort-wakeup safety net until upstream lands the fix — a consumer that aborts a writer with a pending backpressured write would deadlock, rare in practice. Normal write/close/cancel paths are unaffected. Upstream fix in flight: oven-sh/bun#31156 / PR #31157. The PR cites stream-chain v4 by name as the motivating downstream case and includes a regression test labeled \"unblocks a pending write() from an abort listener — the stream-chain v4 use case.\" When the PR ships in Bun 1.3.15+, the optional chaining becomes a no-op and the abort-wakeup safety net is restored across all four runtimes. fixUtf8Stream() bare stringdecoder import. src/utils/fixUtf8Stream.js did import {StringDecoder} from 'stringdecoder'. Node and Bun resolve this to the built-in fine, but Deno requires the explicit node: prefix for any built-in module import (TypeError: Import \"stringdecoder\" not a dependency). Fix: import {StringDecoder} from 'node:stringdecoder'. ESM hygiene anyway — the bare specifier has been deprecated in favor of node: prefixes since Node 16."
     },
     {
-      "id": 106,
+      "id": 109,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Internal — test suite reorganization",
@@ -863,7 +887,7 @@
       "text": "The test directory is now organized by execution environment, mirroring tape-six's configuration schema: tests/core/ — substrate-agnostic tests (use the runChain(transducers, input) helper from tests/web-helpers.js, which drives a /web chain internally). Runs in browser AND CLI. tests/web/ — Web Streams substrate. Runs in browser AND CLI. tests/node/ — Node Streams substrate. Runs only in CLI. Configured via tape6.tests (core + web) and tape6.cli (node) in package.json. The split lets the same test set drive Node 26, Bun 1.3.14, Deno 2.7, and headless Chromium without per-runtime patterns in the npm scripts."
     },
     {
-      "id": 107,
+      "id": 110,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New: browser testing via `tape-six-playwright`",
@@ -871,7 +895,7 @@
       "text": "npm run test:browser drives headless Chromium through tape-six-playwright, auto-starting tape6-server on port 55555 (env-overridable to avoid the default 3000 collision). Runs the browser-safe subset: 113 tests / 166 asserts covering asWebStream, /web chain, webStreamPuller, and defs in a real browser engine. Two Bun-specific feature-probe skips were added in this release — tests/web/test-asWebStream-lifecycle.js and tests/web/test-webStreamPuller.js each detect the relevant Bun spec gaps at test start and t.skipTest(...) rather than failing. They auto-unskip when Bun ships the matching fixes, reported as skipped: 2 in npm run test:bun output for visibility."
     },
     {
-      "id": 108,
+      "id": 111,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Verification",
@@ -879,7 +903,7 @@
       "text": "All four runtimes green: Runtime tests / asserts Status ------------------ --------------- -------------------------------------- Node 26 258 / 534 all pass Bun 1.3.14 258 / 532 all pass (2 skipped via feature-probe) Deno 2.7 258 / 534 all pass Browser (Chromium) 113 / 166 all pass Also covers Ubuntu 26.04: Playwright's manifest stops at ubuntu24.04, so the npm install postinstall fails to download Chromium on fresh 26.04. Workaround documented in AGENTS.md: npm install --ignore-scripts then PLAYWRIGHTHOSTPLATFORMOVERRIDE=ubuntu24.04-x64 npx playwright install chromium. Install-time only; runtime needs no env."
     },
     {
-      "id": 109,
+      "id": 112,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "4.0.0 — 2026-05-20",
@@ -887,7 +911,7 @@
       "text": "Major release. Substantial substrate and API expansion; small but breaking adjustments for CJS callers and existing consumers. See the dedicated Migration guide for a step-by-step upgrade walkthrough."
     },
     {
-      "id": 110,
+      "id": 113,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Breaking changes",
@@ -895,7 +919,7 @@
       "text": "ESM-only distribution. The package is \"type\": \"module\". The 3.x fallback that exposed chain as a callable from require('stream-chain') is gone — CJS callers now destructure: const {chain} = require('stream-chain'). Was the only required source change for most callers. Node 22+ floor. Drops Node 16, 18, 20. Current supported majors are 22, 24, 26 (latest minor of each). Per-item backpressure semantic shift. When a function returns many(...) or a generator yields multiple values, the runtime now awaits the drain signal between every push. Queue stays at hwm + 1 regardless of expansion factor. Cost: 40% throughput hit on synchronous-heavy pipelines (the applyFns path is now async end-to-end). Benefit: bounded memory under unbounded expansion. No source change needed. Generators-yield-plain convention. Generators (sync function and async async function) must yield plain values only — not none, stop, many(...), or finalValue(...). 3.x was inconsistent about handling these from generator output; 4.x is explicit that the behavior is undefined."
     },
     {
-      "id": 111,
+      "id": 114,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Subpath split: `/node`, `/web`, `/core`",
@@ -903,7 +927,7 @@
       "text": "The default stream-chain entry resolves to stream-chain/node (the canonical Node Streams runtime). Two new substrate-specific subpaths: stream-chain/web — a native Web Streams chain. Returns {readable, writable} pairs built on ReadableStream / WritableStream. No node:stream interop layer — browser-safe and works in any environment with the Web Streams substrate. stream-chain/core — substrate-free composition. Returns a callable async-iterable factory: (input?) => AsyncGenerator . Useful for gen()/fun() composition without dragging in either substrate. Existing 3.x code keeps working without source changes — the split is purely additive."
     },
     {
-      "id": 112,
+      "id": 115,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New: `asWebStream(fn[, options])`",
@@ -911,7 +935,7 @@
       "text": "Web Streams counterpart to asStream(). Returns a native {readable, writable} duplex pair (NOT a TransformStream — its transform() callback can't suspend mid-call for per-item drain). Per-item backpressure via a custom pull() callback that wakes a pending-drain Promise. Options accept Web Streams' standard QueuingStrategy shape: {strategy?, readableStrategy?, writableStrategy?}. Lifecycle matches TransformStream: reader.cancel(reason) propagates to the writable as an error; writer.abort(reason) errors both sides and unblocks pending backpressure; user-function errors propagate to both sides. See asWebStream()."
     },
     {
-      "id": 113,
+      "id": 116,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Web Streams type guards in `defs.js`",
@@ -919,7 +943,7 @@
       "text": "isReadableWebStream, isWritableWebStream, isDuplexWebStream consolidated into stream-chain/defs.js as the single canonical source. Re-exported from stream-chain (and chain.X) and stream-chain/web."
     },
     {
-      "id": 114,
+      "id": 117,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "New utilities: `makeStreamPuller` / `makeWebStreamPuller`",
@@ -927,7 +951,7 @@
       "text": "makeStreamPuller(readable) wraps a Node Readable as a non-destructive async iterator (thin facade over readable.iterator({destroyOnReturn: false})). Preserves the original 'error' value (no AbortError wrapping), synthesizes Error('Premature close') on destroy-without-end, and breaks out of for await without destroying the source. makeWebStreamPuller(readable) wraps a Web ReadableStream similarly (built on streamSymbol.asyncIterator) plus a cancel(reason) extension method — the iterator-protocol return() can't carry a cancel reason cleanly. Both intended for downstream consumers (stream-join, stream-sorting) that need original-error preservation. Both implement [Symbol.asyncIterator] directly so for await works without ceremony. Live at stream-chain/utils/streamPuller.js and stream-chain/utils/webStreamPuller.js. See makeStreamPuller() and makeWebStreamPuller()."
     },
     {
-      "id": 115,
+      "id": 118,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Lifecycle bug fixes in `asStream` / `asWebStream`",
@@ -935,7 +959,7 @@
       "text": "Five distinct issues found and fixed during the post-merge cleanup pass. Each ships with regression tests in tests/test-asStream-lifecycle.js and tests/test-asWebStream-lifecycle.js (257 / 534 asserts total, up from 237 / 513 in 3.6.3): asWebStream writer.abort() deadlock when a sink write was awaiting backpressure. Spec serializes sink callbacks, so the abort sink couldn't fire to unblock the pending drain. Fix: listen to controller.signal in start() (the signal aborts before sink callbacks settle). asWebStream reader.cancel() left writes silently failing. Should match TransformStream: propagate the cancel reason to the writable as an error so the producer learns. As a side effect, mid-chain errors in /web chains now reach the producer. asWebStream double-close on the readable controller after cancel. Idempotent closeReadable / errorReadable helpers introduced. asWebStream user-function errors weren't propagating to the readable. Downstream pipeTo'd stages would hang waiting for input. Fix: errorReadable(error) in write / close sink catch blocks before rethrowing. asStream stream.destroy() deadlock while in-flight write was awaiting paused. Node doesn't signal in-flight writes either. Fix: custom destroy(err, callback) sink in the Duplex options that calls resume()."
     },
     {
-      "id": 116,
+      "id": 119,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Internal: type-guard + helper consolidation",
@@ -943,7 +967,7 @@
       "text": "isNodeStream defensive helper in src/index.js removed — no longer needed once web-stream guards drop the !isNodeStream check (Node and Web streams have non-overlapping method sets). asStream.js and asWebStream.js simplified: dropped the inline \"is plain value\" fast-path (sync-when-possible processValue covers it), dropped duplicated stop-handler boilerplate, hoisted helpers (unblockDrain, closeReadable, errorReadable, absorbStop). Net: asStream.js 271 → 248 lines, asWebStream.js 302 → 282 lines. Many-array iteration in the slow path no longer allocates an array iterator — walks the values directly with promise-chaining only when needed."
     },
     {
-      "id": 117,
+      "id": 120,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Test infrastructure",
@@ -951,7 +975,7 @@
       "text": "Tests renamed from .mjs / .mts to .js / .ts (the package is now \"type\": \"module\", so the explicit extensions are redundant). New lifecycle test files: tests/test-asStream-lifecycle.js, tests/test-asWebStream-lifecycle.js, tests/test-streamPuller.js, tests/test-webStreamPuller.js."
     },
     {
-      "id": 118,
+      "id": 121,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Documentation",
@@ -959,7 +983,7 @@
       "text": "New wiki pages: asWebStream, makeStreamPuller, makeWebStreamPuller, Migration-V3-to-V4. Existing pages updated for 4.x: Home (4.x banner, subpath section), chain()>), asStream(), defs (generator-yields-plain convention), highWaterMark, utils, fun() (rewritten with memory-caveat + history rationale). AI-facing docs (AGENTS.md, ARCHITECTURE.md, llms.txt, llms-full.txt) fully rewritten for 4.x."
     },
     {
-      "id": 119,
+      "id": 122,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Conventions captured for the fleet",
@@ -967,7 +991,7 @@
       "text": "Special values in generators (don't yield none / many(...); stop / finalValue(...) supported) — documented in wiki/defs.md § Special values in generators. If a module declares export default X, it must also declare export {X} for the same value. Fleet-wide rule, documented as topics/esm-default-export-with-named-mirror and slice 17 of the fleet-conventions-bundle."
     },
     {
-      "id": 120,
+      "id": 123,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "3.6.3 — 2026-05-13",
@@ -975,7 +999,7 @@
       "text": "TypeScript inference fixes for nested and cross-type pipe compositions. Pure type-system patch — no runtime changes. Two distinct bugs found via strict probes of the existing 3.6.2 typings:"
     },
     {
-      "id": 121,
+      "id": 124,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "chain-of-chain `W` / `R` propagation",
@@ -983,7 +1007,7 @@
       "text": "Ret > and Arg0 > were collapsing to any because ChainOutput = Omit & ChainOutputExtensions is structurally assignable to Duplex, so the broad F extends Readable | Transform | Duplex ? any branch in both Arg0 and Ret matched before any chain-specific check. W was also not structurally present (the alias parameter was unused in the body). Fix: mirror the TypedDuplex phantom pattern. Added streamTypeW(): W and streamTypeR(): R phantom methods to ChainOutputExtensions (now parameterized by both W and R); added F extends ChainOutput / F extends ChainOutput as the first branch in Arg0 and Ret so chain-of-chain composition recovers both type parameters."
     },
     {
-      "id": 122,
+      "id": 125,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "`OutputType` not distributing over `fun(...)` return shape",
@@ -991,7 +1015,7 @@
       "text": "fun(...fns) returns (arg) => Many | Promise >. When that function appeared inside another fun, gen, or chain, the outer's Ret ran OutputType over the union — and UnpackReturnType checked ReturnType extends Promise against the whole union. The check failed on the Many arm, the unwrap fell through unchanged, and the inner Promise > leaked downstream as R | Promise >. For fun-of-fun the pollution compounded to Many >> | Promise >>>. Fix: rewrite UnpackReturnType as a thin shim over a naked-T inner alias that distributes over union members and recurses on Promise . Same form (AsyncGenerator -> Generator -> Promise-recurse -> T) handles Promise > and the union arms uniformly."
     },
     {
-      "id": 123,
+      "id": 126,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Test coverage — composition matrix",
@@ -999,7 +1023,7 @@
       "text": "Every pipe-like API (chain, fun, gen, asStream) is now exercised in every structurally-permitted position (first / middle / last) of every other pipe-like API. New tests cover: Nested-position guards: chain([fn, X, fn]), fun(fn, X, fn), gen(fn, X, fn) for X in {fun, gen, asStream, nested chain}. First-position guards: chain output as first item, fun(fun-out, fn), gen(gen-out, fn), plus the cross-type pairings. Threading verification: a deliberately-mismatched-middle repro confirmed TypeScript pinpoints the mismatch on the middle item via the ChainList / FnList Ret walk. Typings test count: 56 → 68 (tests/test-typings-chain.mts + tests/test-typings-gen-fun.mts)."
     },
     {
-      "id": 124,
+      "id": 127,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Fleet conventions",
@@ -1007,7 +1031,7 @@
       "text": "Tarball now includes AGENTS.md and ARCHITECTURE.md alongside the existing llms.txt / llms-full.txt per topics/tarball-ai-docs-convention — useful for AI tools in downstream projects discovering the package via npm install."
     },
     {
-      "id": 125,
+      "id": 128,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Dev deps",
@@ -1015,7 +1039,7 @@
       "text": "@types/node ^25.6.0 -> ^25.7.0, nano-benchmark ^1.0.15 -> ^1.0.16, tape-six ^1.8.0 -> ^1.9.0, tape-six-proc ^1.2.8 -> ^1.2.9."
     },
     {
-      "id": 126,
+      "id": 129,
       "page": "Release-notes",
       "title": "Release notes",
       "heading": "Earlier releases",
@@ -1023,7 +1047,7 @@
       "text": "Per-release cliff-notes reproduced from README.md. Pre-3.6.3 entries weren't written in the long-form style; the README versions are the canonical record for those versions. 3.6.2 Improved TS typings: ChainOutput propagates R to events and methods (thx Scover). Updated deps. 3.6.1 Technical release: updated deps. 3.6.0 Performance: sync-first fun() (2.5× faster for sync pipelines, now returns Many | Promise ). Sync fast path in gen() (1.6× faster). Documented null/undefined handling differences. Wiki: renamed V2 files for Windows compatibility. 3.5.1 Fixed finish event not firing after stop. Web stream detection uses duck-typing instead of instanceof (supports non-standard web streams) (thx Alex Yang). Performance: unified fast path in asStream(). 3.5.0 Variadic combineMany() and combineManyMut(). Fixed readableFrom() unhandled rejection bug. Improved TS typings, docs, and package.json metadata. 3.4.1 Improved TS typings, added TypeScript typing tests, cleaned up dead code. 3.4.0 Added Many-related helpers and chainUnchecked() for TS. 3.3.2 Technical release: updated deps, more tests. 3.3.1 Minor enhancement: more flexible split on lines. 3.3.0 Added a way to ignore JSON parsing errors silently. 3.2.0 Added TS typings and clearFunctionList(). 3.1.0 Added a seamless support for web streams. 3.0.1 First release of 3.0. See wiki for details. 3.0.0 New major version. Unreleased. 2.2.5 Relaxed the definition of a stream (thx Rich Hodgkins). 2.2.4 Bugfix: wrong const-ness in the async generator branch (thx Patrick Pang). 2.2.3 Technical release. No need to upgrade. 2.2.2 Technical release. No need to upgrade. 2.2.1 Technical release: new symbols namespace, explicit license (thx Keen Yee Liau), added Greenkeeper. 2.2.0 Added utilities: take, takeWhile, skip, skipWhile, fold, scan, Reduce, comp. 2.1.0 Added simple transducers, dropped Node 6. 2.0.3 Added TypeScript typings and the badge. 2.0.2 Workaround for Node 6: use 'finish' event instead of final(). 2.0.1 Improved documentation. 2.0.0 Upgraded to use Duplex instead of EventEmitter as the base. 1.0.3 Improved documentation. 1.0.2 Better README. 1.0.1 Fixed the README. 1.0.0 The initial release."
     },
     {
-      "id": 127,
+      "id": 130,
       "page": "asStream",
       "title": "`asStream(fn[, options])`",
       "heading": "`asStream(fn[, options])`",
@@ -1031,7 +1055,7 @@
       "text": "asStream() creates a Duplex stream from any function. It supports regular functions, asynchronous functions, generator functions, and asynchronous generator functions. The result can be used as a regular stream. In most cases you don't need to use it directly. It is used internally by chain()>). The example of usage: import asStream from 'stream-chain/asStream.js'; // const {asStream} = require('stream-chain/asStream.js');"
     },
     {
-      "id": 128,
+      "id": 131,
       "page": "asStream",
       "title": "`asStream(fn[, options])`",
       "heading": "`asStream(fn[, options])`",
@@ -1039,7 +1063,7 @@
       "text": "The function accepts the following arguments: fn — any function, generator function, or asynchronous function. options — an optional object used as an argument for the Duplex constructor. See Duplex for more details. If not specified readableObjectMode and writableObjectMode are set to true. The function returns a Duplex stream, which wraps the fn. fn can use any special values defined in defs (and re-exported in chain()>)): none, null, undefined — no value is produced. Node.js streams reserve null/undefined for end-of-stream signaling, so they are treated as none. stop, Stop — terminates the stream. many() — multiple (or none) values are produced. finalValue() — its payload is treated as a regular value. Native streams do not support this feature. Note: This differs from gen() and fun(), which are general-purpose compositors and pass null/undefined through the pipeline like any other value."
     },
     {
-      "id": 129,
+      "id": 132,
       "page": "asStream",
       "title": "`asStream(fn[, options])`",
       "heading": "Examples",
@@ -1047,7 +1071,7 @@
       "text": "import asStream from 'stream-chain/asStream.js'; const stream = asStream(x => x x); dataSource.pipe(stream); // if dataSource produces: 1, 2, 3 // then the result will be: 1, 4, 9"
     },
     {
-      "id": 130,
+      "id": 133,
       "page": "asStream",
       "title": "`asStream(fn[, options])`",
       "heading": "See also",
@@ -1055,7 +1079,7 @@
       "text": "asWebStream() — the Web Streams counterpart. Same dual-role API (pass a Web Streams object → returned as-is; pass a function → returns a duplex pair). highWaterMark — backpressure tuning."
     },
     {
-      "id": 131,
+      "id": 134,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "`asWebStream(fn[, options])`",
@@ -1063,7 +1087,7 @@
       "text": "asWebStream() creates a Web Streams {readable, writable} duplex pair from any function. It supports regular functions, asynchronous functions, generator functions, and asynchronous generator functions. The result is a native Web Streams pair — not a TransformStream — so it can be pipeTo'd / pipeThrough'd alongside any other Web Streams. In most cases you don't need to use it directly. It is used internally by the chain()>) factory in stream-chain/web. The example of usage: import asWebStream from 'stream-chain/asWebStream.js'; // const {asWebStream} = require('stream-chain/asWebStream.js');"
     },
     {
-      "id": 132,
+      "id": 135,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "`asWebStream(fn[, options])`",
@@ -1071,7 +1095,7 @@
       "text": "The function accepts the following arguments: fn — any function, generator function, asynchronous function, or asynchronous generator function. If fn is already a Web Streams object (ReadableStream, WritableStream, or {readable, writable} pair) it is returned as-is. options — an optional object with the following fields. Defaults: Web Streams' built-in {highWaterMark: 1} count strategy on both sides. strategy — a QueuingStrategy applied to both sides if no side-specific strategy is given. Shorthand for \"use this for both.\" readableStrategy — a QueuingStrategy for the readable side. Overrides strategy. writableStrategy — a QueuingStrategy for the writable side. Overrides strategy. The function returns {readable: ReadableStream, writable: WritableStream} — a Web Streams duplex pair. Writing chunks to writable runs them through fn; the results emerge from readable in order. fn can use any special values defined in defs (and re-exported in chain()>)): none, null, undefined — no value is produced. asWebStream() treats null/undefined as none for consistency with asStream(). stop, Stop — terminates the stream (closes the readable side cleanly). many() — multiple (or none) values are produced. finalValue() — its payload is emitted; downstream functions in a chain are skipped. Note: From a generator, don't yield none or many(...) (pointless); stop and finalValue(...) are supported — after issuing one, return. See defs for the full rule."
     },
     {
-      "id": 133,
+      "id": 136,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "Why a duplex pair, not a `TransformStream`?",
@@ -1079,7 +1103,7 @@
       "text": "TransformStream's transform(chunk, controller) callback is expected to run to completion per chunk. If one chunk produces N output values (via many / a generator), and we want backpressure to wake between every push (to keep the queue bounded), the transform() callback would need to suspend mid-call — which the API doesn't allow. A manual {readable, writable} pair with a custom pull() callback hooking into a pending-drain Promise gives us per-item backpressure cleanly."
     },
     {
-      "id": 134,
+      "id": 137,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "Per-item backpressure",
@@ -1087,7 +1111,7 @@
       "text": "When controller.desiredSize drops to 0 after an enqueue, the next push returns a Promise that resolves only when the readable's pull() fires (i.e., the consumer requested more). The queue stays at hwm + 1 regardless of how many output values one input chunk produces. The wrapper runs on the same sync-when-possible executor as asStream, so synchronous stages stay synchronous — there is no blanket async penalty; the pipeline suspends only at a push that actually backpressures (or a genuinely async stage). A Web pair does suspend more often than a Node Duplex on the same work, but only because its default {highWaterMark: 1} count strategy makes every output enqueue a potential backpressure point (the Node Duplex defaults to hwm: 16); raise the strategy's highWaterMark to trade memory for fewer suspensions. Benefit: bounded memory under unbounded expansion. See highWaterMark for the cross-substrate background."
     },
     {
-      "id": 135,
+      "id": 138,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "Examples",
@@ -1095,7 +1119,7 @@
       "text": "import asWebStream from 'stream-chain/asWebStream.js'; const {readable, writable} = asWebStream(x => x x); // pipeline-style usage sourceReadable.pipeTo(writable); const out = await readable.getReader().read(); // if source produces 1, 2, 3 -> out yields 1, 4, 9 Tune backpressure: const ws = asWebStream(fn, { strategy: new CountQueuingStrategy({highWaterMark: 16}) }); // or per-side: const ws2 = asWebStream(fn, { readableStrategy: new CountQueuingStrategy({highWaterMark: 16}), writableStrategy: new CountQueuingStrategy({highWaterMark: 4}) });"
     },
     {
-      "id": 136,
+      "id": 139,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "Lifecycle behavior",
@@ -1103,7 +1127,7 @@
       "text": "asWebStream()'s duplex pair matches TransformStream's lifecycle semantics: reader.cancel(reason) — cancels iteration on the readable side and propagates the reason to the writable side, which becomes errored. Producer's pending writer.write() rejects with the cancel reason. writer.abort(reason) — errors both sides with the reason. Any in-flight write awaiting backpressure wakes immediately (via controller.signal). User-function error — if fn throws (or returns a rejected Promise), both sides are errored with the thrown value. Downstream pipeTo'd stages observe the error."
     },
     {
-      "id": 137,
+      "id": 140,
       "page": "asWebStream",
       "title": "`asWebStream(fn[, options])`",
       "heading": "See also",
@@ -1111,7 +1135,7 @@
       "text": "asStream() — the Node Streams counterpart. chain()>) and the stream-chain/web subpath — chain-of-chains over Web Streams. makeWebStreamPuller() — for consuming a ReadableStream as an async iterator. highWaterMark — backpressure tuning. defs — special values and the generator-yields-plain convention."
     },
     {
-      "id": 138,
+      "id": 141,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Running benchmarks",
@@ -1119,7 +1143,7 @@
       "text": "Benchmarks measure the per-value overhead of different pipeline abstractions and the cost of cross-runtime substrate choices. They use nano-benchmark."
     },
     {
-      "id": 139,
+      "id": 142,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Running benchmarks",
@@ -1127,7 +1151,7 @@
       "text": "Specify a benchmark file to run: npm run bench -- bench/ .js or directly: npx nano-bench bench/ .js"
     },
     {
-      "id": 140,
+      "id": 143,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Benchmark files",
@@ -1135,7 +1159,7 @@
       "text": "Benchmark files"
     },
     {
-      "id": 141,
+      "id": 144,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Pipeline abstractions",
@@ -1143,7 +1167,7 @@
       "text": "Pipeline abstractions"
     },
     {
-      "id": 142,
+      "id": 145,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/gen-fun-stream.js`",
@@ -1151,7 +1175,7 @@
       "text": "Compares three ways to run the same pipeline of synchronous functions: gen — gen() async generator, consumed with for await. fun — fun() function, result unwrapped with getManyValues(). stream — chain() with asStream(gen(...)), consumed as a Node stream. Main benchmark for the relative overhead of each abstraction."
     },
     {
-      "id": 143,
+      "id": 146,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/gen-fun.js`",
@@ -1159,7 +1183,7 @@
       "text": "Head-to-head gen() vs fun() without stream machinery. Isolates the cost of the async generator protocol (for await) vs a direct function call."
     },
     {
-      "id": 144,
+      "id": 147,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/gen-opt.js`",
@@ -1167,7 +1191,7 @@
       "text": "Tests function-list inlining in gen(): flat list vs nested-and-inlined vs nested-with-clearFunctionList(). The first two should match; the third shows the cost of not inlining."
     },
     {
-      "id": 145,
+      "id": 148,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/fun-opt.js`",
@@ -1175,7 +1199,7 @@
       "text": "Same structure as gen-opt.js but for fun() — nested function-list inlining."
     },
     {
-      "id": 146,
+      "id": 149,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Chain shapes",
@@ -1183,7 +1207,7 @@
       "text": "Chain shapes"
     },
     {
-      "id": 147,
+      "id": 150,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/chain-1-stage.js`",
@@ -1191,7 +1215,7 @@
       "text": "1-stage chain comparison — /node vs /web. Both chains have shape [source-generator, ...5 fns]; flattening + grouping collapses everything into a single asStream(gen(...)) / asWebStream(gen(...)) stage."
     },
     {
-      "id": 148,
+      "id": 151,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/chain-2-stage.js`",
@@ -1199,7 +1223,7 @@
       "text": "2-stage chain: same workload as chain-1-stage.js but the second stage is explicitly wrapped, so chain()'s groupFunctions keeps them separate. Measures the cost of an extra substrate boundary."
     },
     {
-      "id": 149,
+      "id": 152,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/core-chain.js`",
@@ -1207,7 +1231,7 @@
       "text": "/core chain vs the underlying gen() called directly with the same fn-list. Isolates the cost of /core's outer for await (v of input) yield g(v) loop over a one-shot g(value) drive."
     },
     {
-      "id": 150,
+      "id": 153,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Substrate primitives",
@@ -1215,7 +1239,7 @@
       "text": "Substrate primitives"
     },
     {
-      "id": 151,
+      "id": 154,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/raw-streams.js`",
@@ -1223,7 +1247,7 @@
       "text": "Minimal substrate comparison using the lower-level Duplex primitives the project itself uses (Node Duplex vs Web {readable, writable} pair). No Transform / TransformStream. Establishes the substrate floor independent of any project code."
     },
     {
-      "id": 152,
+      "id": 155,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/raw-streams-burst.js`",
@@ -1231,7 +1255,7 @@
       "text": "Burst-enqueue variant of raw-streams.js. Tests whether the Web/Node throughput gap reproduces without asWebStream involved."
     },
     {
-      "id": 153,
+      "id": 156,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/decoder-stringdecoder-vs-textdecoder.js`",
@@ -1239,7 +1263,7 @@
       "text": "Compares Node's StringDecoder against the WHATWG TextDecoder on the hot path inside fixUtf8Stream — per-chunk streamed decode with a final flush. Provides the data behind the Node-only fast-path upgrade in src/utils/fixUtf8Stream.js."
     },
     {
-      "id": 154,
+      "id": 157,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "JSONL file-edge",
@@ -1247,7 +1271,7 @@
       "text": "JSONL file-edge"
     },
     {
-      "id": 155,
+      "id": 158,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/jsonl-file.js`",
@@ -1255,7 +1279,7 @@
       "text": "parseFile / stringerToFile (gen-based, file I/O fused into the pipeline) vs the legacy fs.createReadStream + parserStream and chain + stringerStream + createWriteStream arrangement. Three meaningful shapes: parse: — drain every record to an external for await / Writable. Dominated by the per-token gen async-bridge cost; the Node-streams variant wins because its Writable runs inside Node's native machinery. parse-work: — same work but the accumulator lives inside the pipeline as a reducer stage. No external token consumer; the gen-fused executor wins because the bridge sees no traffic. roundtrip: — read, pass through, write back. The streams variant pays per-chunk Transform/Writable boundary overhead at each stage; parseFile + stringerToFile compose into one fused executor with the file handles as the only I/O edges. Fixture: 50k JSONL rows (6 MB) generated to a per-process tmpdir at module load."
     },
     {
-      "id": 156,
+      "id": 159,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "Executor & exec-prototype",
@@ -1263,7 +1287,7 @@
       "text": "Executor & exec-prototype"
     },
     {
-      "id": 157,
+      "id": 160,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "`bench/json-exec/`",
@@ -1271,7 +1295,7 @@
       "text": "Subfolder holding the prototype + comparison harness for the sync-when-possible exec executor that became src/exec.js in 4.1.1. Includes a copy of asStream and asWebStream rewired to use a prototype exec, plus head-to-head benches against the real ones. See bench/json-exec/RESULTS.md for the numbers and the design background at projects/stream-chain/design/sync-when-possible-executor in the vault. Sub-files: node.js / web.js — Node-streams vs Web-streams paths with the prototype. node-src.js / node-async.js / core.js / core-fun.js — source-shape and core-substrate variants. asStream-exec.js / asStream-src.js / asWebStream-exec.js — bench-only copies of the substrate adapters running the prototype. exec.js — the prototype executor itself. gen-bridge.js / gen-via-exec.js — the push→pull bridge candidates that became the shipped gen(). nextmany-eager-vs-resumable.js — eager vs resumable nextMany allocation comparison (the bug behind the 4.1.1 O(n)→O(1) fix). push-ic.js — megamorphic-push inline-cache probe (confirmed no penalty for shared next with multiple consumer push fns). correctness/ — bounded-allocation regression gate (bounded-alloc.js)."
     },
     {
-      "id": 158,
+      "id": 161,
       "page": "benchmarks",
       "title": "Running benchmarks",
       "heading": "What the abstraction benchmarks use",
@@ -1279,7 +1303,7 @@
       "text": "The pipeline-abstraction and chain-shape benches use a fixed list of simple synchronous arithmetic functions: const fns = [x => x - 2, x => x + 1, x => 2 x, x => x + 2, x => x >> 1]; This isolates framework overhead from application logic. Each benchmark iteration processes many values through the pipeline and accumulates a checksum to prevent dead-code elimination."
     },
     {
-      "id": 159,
+      "id": 162,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`chain(fns[, options])`",
@@ -1287,7 +1311,7 @@
       "text": "chain(), which is the default export of the stream-chain package, is a factory function that returns a stream based on Duplex. It chains its dependents in a single pipeline optionally binding error events. It accepts an array of streams or functions and combines them together efficiently. The result can be used as a regular stream. Many details about this package can be discovered by looking at test files located in tests/ and in the source code (src/)."
     },
     {
-      "id": 160,
+      "id": 163,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`chain(fns[, options])`",
@@ -1295,7 +1319,7 @@
       "text": "The function accepts the following arguments: fns is an array. Its items can be one of: A function. Allowed: regular functions, asynchronous functions, generator functions, asynchronous generator functions. Transform stream. Duplex stream. The very first stream can be Readable. The very last stream can be Writable. An array of functions, streams, or other arrays. Such arrays will be flattened and their elements are included verbatim. All falsy values are simply ignored. A web stream object. The /node chain (the default) adapts it to a corresponding Node stream: - ReadableStream Readable (for the very first stream). - WritableStream Writable (for the very last stream). - {readable, writable} pair Duplex. - Adaptation uses Readable.fromWeb() / Writable.fromWeb() / Duplex.fromWeb() with {objectMode: true}. If you need different options, use the fromWeb() functions directly. (For native, no-interop Web Streams chains, see stream-chain/web.) Notes on how different values are handled can be found below. options is an optional object detailed in the Node's documentation. If options is not specified, or falsy, it is assumed to be an empty object. If it doesn't specify writableObjectMode it is assumed to be true. If it doesn't specify readableObjectMode it is assumed to be true. Always make sure that writableObjectMode is the same as the corresponding object mode of the first stream, and readableObjectMode is the same as the corresponding object mode of the last stream. - Eventually both these modes can be deduced, but Node does not define the standard way to determine it, so currently it cannot be done reliably. Additionally the following custom properties are recognized: - noGrouping is an optional boolean flag. If it is falsy (the default), all subsequent functions are going to be grouped together using chain.gen() function. The grouping of functions usually produces faster pipelines. Otherwise, every function will be wrapped as a separate stream. - skipEvents is an optional boolean flag. If it is falsy (the default), 'error' events from all streams are forwarded to the created instance. If it is truthy, no event forwarding is made. A user can always do so externally or in a constructor of derived classes. A resulting instance can be used to attach handlers for stream events. import chain from 'stream-chain'; // const {chain} = require('stream-chain'); const pipeline = chain([x => x x, x => [x - 1, x, x + 1]]); pipeline.on('error', error => console.error(error)); dataSource.pipe(pipeline);"
     },
     {
-      "id": 161,
+      "id": 164,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Notes on how different `fns` values are handled",
@@ -1303,7 +1327,7 @@
       "text": "Notes on how different `fns` values are handled"
     },
     {
-      "id": 162,
+      "id": 165,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Streams",
@@ -1311,7 +1335,7 @@
       "text": "Streams are used as is. A web stream object passed to the /node chain (the default) is adapted to a Node stream with {objectMode: true}. To run a chain natively on Web Streams without Node-interop, import from stream-chain/web."
     },
     {
-      "id": 163,
+      "id": 166,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Grouped functions",
@@ -1319,7 +1343,7 @@
       "text": "Functions can be grouped directly or indirectly (see options.noGrouping above) using gen()>). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results. chain() can extract grouped functions and re-group them for efficiency. Users can create custom pipelines and do not pay the price of the grouping."
     },
     {
-      "id": 164,
+      "id": 167,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Functions",
@@ -1327,7 +1351,7 @@
       "text": "Functions are called in the order they are passed to chain() with two arguments: chunk and encoding (see Node's documentation). The result of the function call is passed to the next function in the chain. Values returned by a regular function can be interpreted differently. If a function throws an exception, it will be caught and passed to a callback generating a stream error."
     },
     {
-      "id": 165,
+      "id": 168,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: `null` or `undefined` or `chain.none`",
@@ -1335,7 +1359,7 @@
       "text": "It means \"no value was produced\", which effectively terminates the processing of the current value. Nothing will be passed to the next function in the chain. Note: This applies to asStream() and chain(), which treat null/undefined as none because Node.js streams reserve these values for end-of-stream signaling. gen() and fun(), however, are general-purpose compositors and pass null/undefined through the pipeline like any other value. Use none explicitly for consistent skip behavior across all contexts."
     },
     {
-      "id": 166,
+      "id": 169,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: `chain.stop`",
@@ -1343,7 +1367,7 @@
       "text": "This value means that nothing will be passed to the next function in the chain and the iterations will be stopped. It is usually used to terminate potentially infinite loops. Important: chain.stop works only within function chain segments created by gen() or fun(). The native streams do not support this feature treating it as chain.none."
     },
     {
-      "id": 167,
+      "id": 170,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: `Promise`",
@@ -1351,7 +1375,7 @@
       "text": "Asynchronous functions can return a Promise or \"thenable\" (an object with a property then()). The processing will be delayed until the promise resolves or fails."
     },
     {
-      "id": 168,
+      "id": 171,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: generator",
@@ -1359,7 +1383,7 @@
       "text": "It can be a generator or an object with a property named next(). It will be iterated according to the generator protocol. This case covers generator functions. next() can return a Promise according to the asynchronous generator protocol. This case covers asynchronous generator functions."
     },
     {
-      "id": 169,
+      "id": 172,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: `chain.many()`",
@@ -1367,7 +1391,7 @@
       "text": "chain.many() is a wrapper for an array holding multiple values (0 or more). It cannot contain any special values. All values will be pushed to a stream sequentially."
     },
     {
-      "id": 170,
+      "id": 173,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: `chain.finalValue()`",
@@ -1375,7 +1399,7 @@
       "text": "chain.finalValue() is a wrapper for a single value. This value is not passed to the next function in the chain. Instead it will be used as a final value of the chain. Important: chain.finalValue() works only within function chain segments created by gen() or fun(). The native streams do not support this feature treating its payload as a regular value."
     },
     {
-      "id": 171,
+      "id": 174,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Returned value: anything else",
@@ -1383,7 +1407,7 @@
       "text": "Any other value is passed to the next function in the chain unchanged."
     },
     {
-      "id": 172,
+      "id": 175,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "TS-specific: `chainUnchecked<W, R>(fns[, options])`",
@@ -1391,7 +1415,7 @@
       "text": "Since 3.4.0 In the JS land it is an alias of chain(). In the TS land it is a version of chain() that does not check the fns parameter type. If you want to specify input and output types, you can do that explicitly with Wand R. Example: import {chainUnchecked} from 'stream-chain'; const pipeline = chainUnchecked ([x => x x]); pipeline.on('error', error => console.error(error)); dataSource.pipe(pipeline);"
     },
     {
-      "id": 173,
+      "id": 176,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Properties",
@@ -1399,7 +1423,7 @@
       "text": "The following public properties are available: streams, input, output."
     },
     {
-      "id": 174,
+      "id": 177,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`streams`",
@@ -1407,7 +1431,7 @@
       "text": "streams is an array of streams created by the constructor. Its values either Transform streams that use corresponding functions from a constructor parameter, or user-provided streams. All streams are already piped sequentially starting from the beginning. This array is provided mainly to attach event handlers to individual components."
     },
     {
-      "id": 175,
+      "id": 178,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`input`",
@@ -1415,7 +1439,7 @@
       "text": "input is the beginning of the pipeline. Effectively it is the first item of streams."
     },
     {
-      "id": 176,
+      "id": 179,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`output`",
@@ -1423,7 +1447,7 @@
       "text": "output is the end of the pipeline. Effectively it is the last item of streams."
     },
     {
-      "id": 177,
+      "id": 180,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Examples",
@@ -1431,7 +1455,7 @@
       "text": "Generally, a Chain instance should be used to represent a chain: const pipeline = chain([ x => x x, x => [x - 1, x, x + 1], new Transform({ writableObjectMode: true, transform(chunk, , callback) { callback(null, chunk.toString()); } }) ]); dataSource.pipe(pipeline).pipe(zlib.createGzip()).pipe(fs.createWriteStream('output.txt.gz')); But in some cases input and output provide better control over how a data processing pipeline should be organized: pipeline.output.pipe(zlib.createGzip()).pipe(fs.createWriteStream('output.txt.gz')); dataSource.pipe(pipeline.input); Please select what style you want to use, and never mix them together with the same object!"
     },
     {
-      "id": 178,
+      "id": 181,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Static properties",
@@ -1439,7 +1463,7 @@
       "text": "Static properties"
     },
     {
-      "id": 179,
+      "id": 182,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "Imports",
@@ -1447,7 +1471,7 @@
       "text": "For convenience of users, the module defines static properties on chain imported from other modules: gen(...fns) from gen module. asStream(fn) from asStream module. Multiple imports from defs module: Symbols: none, stop, finalSymbol, manySymbol, flushSymbol, fListSymbol. Errors: Stop. Makers of return values: finalValue(value), many(values). Testers: isFinalValue(value), isMany(value), isFlushable(value), isFunctionList(value). Getters: getFinalValue(value), getManyValues(value), getFunctionList(value). Setters: flushable(value, final), setFunctionList(value, fns), clearFunctionList(fn). Aliases: final (alias for finalValue). (Since 3.4.0) Many-related helpers: toMany(value), normalizeMany(value), combineMany(...args), combineManyMut(a, ...args). See corresponding modules for details."
     },
     {
-      "id": 180,
+      "id": 183,
       "page": "chain()",
       "title": "`chain(fns[, options])`",
       "heading": "`chain.dataSource(fn)`",
@@ -1455,7 +1479,7 @@
       "text": "This is a helper function. It takes a function or an iterable object and returns a function: If it is a function, it returns the function. If it is an asynchronously iterable object, it returns a function that returns an asynchronous iterator. If it is an iterable object, it returns a function that returns an iterator. The returned iterator function is bound to its object."
     },
     {
-      "id": 181,
+      "id": 184,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Special values in generators",
@@ -1463,7 +1487,7 @@
       "text": "defs is a module, which defines all special constants and convenience methods used in chain()>). Its properties are mixed in or otherwise duplicated and re-exported in other modules like chain(). The example of usage: import {none} from 'stream-chain/defs.js'; // const {none} = require('stream-chain/defs.js');"
     },
     {
-      "id": 182,
+      "id": 185,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Special values in generators",
@@ -1471,7 +1495,7 @@
       "text": "A generator already expresses two of the markers natively, so don't yield them — there is no point: defs.none — to skip an item, simply don't yield (continue; or a guard clause). defs.many(...) — to produce several values, yield each one (or yield anIterable). The same goes for the contents of a defs.many(...) array: plain values only — no nested many(...), and none of none, stop, or finalValue(...). The other two are supported from a generator, because a generator cannot express them on its own: defs.stop — yield it to terminate the whole pipeline. A generator's own return; ends only that generator; stop ends everything (see stop). defs.finalValue(x) — yield it to emit x as the segment's final value, skipping the segment's remaining functions — something a plain generator cannot do (see final values). Rule: once you issue stop or finalValue(...) from a generator, exit it. return; immediately and yield nothing else in that invocation — the signal means \"this generator is done,\" so producing more values after it is a logic error."
     },
     {
-      "id": 183,
+      "id": 186,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Special return values for functions",
@@ -1479,7 +1503,7 @@
       "text": "Special return values for functions"
     },
     {
-      "id": 184,
+      "id": 187,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`none`",
@@ -1487,7 +1511,7 @@
       "text": "none is a special value, which terminates the chain and produces no value. // import chain, {none} from 'stream-chain'; // import {chain, none} from 'stream-chain'; // const {chain, none} = require('stream-chain'); import chain from 'stream-chain'; import {none} from 'stream-chain/defs.js'; // a filter dataSource.pipe(chain([x => x x, x => (x % 2 == 0 ? none : x), x => 2 x + 1])); // skips even values // if dataSource produces: 1, 2, 3 // then the result will be: 3, 19 This is the definition of none: const none = Symbol.for('object-stream.none'); Note on null/undefined: asStream() and chain() treat null and undefined as none because Node.js streams reserve these values for end-of-stream signaling. gen() and fun(), however, are general-purpose compositors and pass null/undefined through the pipeline like any other value. Use none explicitly if you want consistent skip behavior across all contexts."
     },
     {
-      "id": 185,
+      "id": 188,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`stop`",
@@ -1495,7 +1519,7 @@
       "text": "stop is a special value, which terminates the chain, produces no value, and stops further processing. Usually, it is used to terminate potentially infinite generators. // import chain, {stop} from 'stream-chain'; // const {chain, stop} = require('stream-chain'); import chain from 'stream-chain'; import {stop} from 'stream-chain/defs.js'; chain([ function () { for (let i = 0; ; ++i) yield i; }, n => (n > 1000 ? stop : n) ]); // a stream produces numbers from 0 to 1000 inclusively This is the definition of stop: const stop = Symbol.for('object-stream.stop'); How stop terminates. stop is a sentinel; internally the executor short-circuits by throwing a Stop exception, and how that surfaces depends on how you consume the pipeline: Stream pipelines (chain()>), asStream(), asWebStream()) absorb the Stop and end the stream cleanly; release external resources through the stream lifecycle (destroy / 'close'). Functional pipelines (gen(), fun(), and stream-chain/core consumed directly) let the Stop propagate to the consumer — wrap your for await in try/catch to release external resources and to tell an early stop from a natural end. stop is interpreted only by stream-chain's own function executor (chain functions, gen() / fun() blocks, generators, and functions wrapped by the adapters). A foreign Transform does not run through it, so it does not interpret stop."
     },
     {
-      "id": 186,
+      "id": 189,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Final values",
@@ -1503,7 +1527,7 @@
       "text": "Helper functions to mark values as final. A final value stops the chain and returns its value. Scope. finalValue is interpreted by stream-chain's function executor — in chain functions, gen() / fun() blocks, generators, and functions wrapped by asStream() / asWebStream(). It emits its payload and skips the remaining functions of the current segment. A foreign Transform does not run through the executor, so it treats a finalValue payload as ordinary data."
     },
     {
-      "id": 187,
+      "id": 190,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`finalSymbol`",
@@ -1511,7 +1535,7 @@
       "text": "Used internally to mark a value as a final value. The definition: const finalSymbol = Symbol.for('object-stream.final');"
     },
     {
-      "id": 188,
+      "id": 191,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`finalValue(value)`",
@@ -1519,7 +1543,7 @@
       "text": "This is a helper factory function, which can be used in by chained functions. It returns a special value, which terminates the chain and uses the passed value as the result of the chain. // import chain, {finalValue} from 'stream-chain'; // const {chain, finalValue} = require('stream-chain'); import chain from 'stream-chain'; import {finalValue} from 'stream-chain/defs.js'; dataSource.pipe( chain([ [ x => x x, x => finalValue(x), x => 2 x + 1 // will be skipped ] ]) ); // if dataSource produces: 1, 2, 3 // then the result will be: 1, 4, 9"
     },
     {
-      "id": 189,
+      "id": 192,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`isFinalValue(value)`",
@@ -1527,7 +1551,7 @@
       "text": "isFinalValue(value) is a companion to finalValue(). It checks if a value was marked as final returning a standard truthy/falsy result. // import chain, {finalValue, isFinalValue} from 'stream-chain'; // const {chain, finalValue, isFinalValue} = require('stream-chain'); import chain from 'stream-chain'; import {finalValue, isFinalValue} from 'stream-chain/defs.js'; dataSource.pipe( chain([ x => { let result = finalValue(x); // ... if (isFinalValue(result)) { // do something } else { // do something else } // ... } // the rest of pipeline ]) );"
     },
     {
-      "id": 190,
+      "id": 193,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`getFinalValue(value)`",
@@ -1535,7 +1559,7 @@
       "text": "getFinalValue(value) is a companion to finalValue() and isFinalValue(). Its argument should be a wrapped final value. Its return will be an unwrapped value. // import chain, {finalValue, isFinalValue, getFinalValue} from 'stream-chain'; // const {chain, finalValue, isFinalValue, getFinalValue} = require('stream-chain'); import chain from 'stream-chain'; import {finalValue, isFinalValue, getFinalValue} from 'stream-chain/defs.js'; dataSource.pipe( chain([ x => { let result = finalValue(42); // ... if (isFinalValue(result)) { const value = getFinalValue(result); console.log(value); // do something } else { console.log(result); // do something else } // ... } // the rest of pipeline ]) );"
     },
     {
-      "id": 191,
+      "id": 194,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Many values",
@@ -1543,7 +1567,7 @@
       "text": "The right way to return multiple values is to use a generator function. Sometimes it is not possible to do that for some reason, e.g., because of performance considerations or for simplicity. That's why there are helper functions that allow you to return multiple values from regular functions. The obvious downside is that a generator function sends each value down the chain as soon as it is produced, while a regular function will accumulate the values in an array before they are sent down the chain as multiple values. The other reason for this facility is historical: the stream-chain library was originally designed when generators were not available. Now it can be used for backward compatibility."
     },
     {
-      "id": 192,
+      "id": 195,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`manySymbol`",
@@ -1551,7 +1575,7 @@
       "text": "Used internally to mark a value as multiple values. The definition: const manySymbol = Symbol.for('object-stream.many');"
     },
     {
-      "id": 193,
+      "id": 196,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`many(values)`",
@@ -1559,7 +1583,7 @@
       "text": "This is a helper factory function, which is used to wrap arrays to be interpreted as multiple values returned from a function. // import chain, {many} from 'stream-chain'; // const {chain, many} = require('stream-chain'); import chain from 'stream-chain'; import {many} from 'stream-chain/defs.js'; dataSource.pipe(chain([x => many([x, x + 1, x + 2])])); // if dataSource produces: 1, 5 // then the result will be: 1, 2, 3, 5, 6, 7"
     },
     {
-      "id": 194,
+      "id": 197,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`isMany(value)`",
@@ -1567,7 +1591,7 @@
       "text": "isMany(value) is a companion to many(). It checks if a value was marked as multiple values returning a standard truthy/falsy result. // import chain, {many, isMany} from 'stream-chain'; // const {chain, many, isMany} = require('stream-chain'); import chain from 'stream-chain'; import {many, isMany} from 'stream-chain/defs.js'; dataSource.pipe( chain([ x => { let result = many([x, x + 1]); // ... if (isMany(result)) { // do something } else { // do something else } // ... } // the rest of pipeline ]) );"
     },
     {
-      "id": 195,
+      "id": 198,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`getManyValues(value)`",
@@ -1575,7 +1599,7 @@
       "text": "getManyValues(value) is a companion to many() and isMany(). Its argument should be a wrapped multiple value. Its return will be an unwrapped value (an array of values). // import chain, {many, isMany, getManyValues} from 'stream-chain'; // const {chain, many, isMany, getManyValues} = require('stream-chain'); import chain from 'stream-chain'; import {many, isMany, getManyValues} from 'stream-chain/defs.js'; dataSource.pipe( chain([ x => { let result = many([1, 42, 99]); // ... if (isMany(result)) { const values = getManyValues(result); console.log(values); // do something } else { console.log(result); // do something else } // ... } // the rest of pipeline ]) );"
     },
     {
-      "id": 196,
+      "id": 199,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`toMany(value)`",
@@ -1583,7 +1607,7 @@
       "text": "Since 3.4.0 toMany(value) is a companion to many(). It converts a single value to a multiple value. // import {none, toMany} from 'stream-chain'; // const {none, toMany} = require('stream-chain'); import {none, toMany} from 'stream-chain/defs.js'; toMany(none); // => many([]) toMany(42); // => many([42]) toMany(many([1, 2, 3])); // => many([1, 2, 3]) toMany() returns a Many value."
     },
     {
-      "id": 197,
+      "id": 200,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`normalizeMany(value)`",
@@ -1591,7 +1615,7 @@
       "text": "Since 3.4.0 normalizeMany(value) is a companion to many(). It converts a multiple value to a single value, if possible: // import {many, normalizeMany} from 'stream-chain'; // const {many, normalizeMany} = require('stream-chain'); import {many, normalizeMany} from 'stream-chain/defs.js'; normalizeMany(many([])); // => none normalizeMany(many([1])); // => 1 normalizeMany(many([1, 2, 3])); // => many([1, 2, 3]) normalizeMany() returns none, if the value is an empty Many value. If it is a Many value with a single value, it returns that value. Otherwise, it returns the original value."
     },
     {
-      "id": 198,
+      "id": 201,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`combineMany(...args)`",
@@ -1599,7 +1623,7 @@
       "text": "Since 3.4.0 combineMany(...args) is a companion to many(). It takes any number of arguments and returns a Many value containing all values from all arguments: // import {many, combineMany} from 'stream-chain'; // const {many, combineMany} = require('stream-chain'); import {many, combineMany} from 'stream-chain/defs.js'; combineMany(none, none); // => many([]) combineMany(none, 2); // => many([2]) combineMany(1, none); // => many([1]) combineMany(none, many([])); // => many([]) combineMany(1, many([])); // => many([1]) combineMany(none, many([1, 2, 3])); // => many([1, 2, 3]) combineMany(0, many([1, 2, 3])); // => many([0, 1, 2, 3]) combineMany(many([1]), many([2])); // => many([1, 2]) combineMany(1, 2, 3); // => many([1, 2, 3]) combineMany(many([1]), 2, many([3, 4])); // => many([1, 2, 3, 4]) combineMany() returns a new Many value. Arguments are unchanged. Values are concatenated in the order they are provided."
     },
     {
-      "id": 199,
+      "id": 202,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`combineManyMut(a, ...args)`",
@@ -1607,7 +1631,7 @@
       "text": "Since 3.4.0 combineManyMut(a, ...args) is a companion to many(). It takes a required first argument and any number of additional arguments, returning a Many value containing all values. This function is like combineMany(), but it can mutate a if it is a Many by appending values from subsequent arguments. Only a may be modified; the rest are never mutated. This function is provided for performance reasons and should be used with caution. Example: // import {many, combineManyMut} from 'stream-chain'; // const {many, combineManyMut} = require('stream-chain'); import {many, combineManyMut} from 'stream-chain/defs.js'; let result = many([1, 2, 3]); if (someFlag) { result = combineManyMut(result, many([4, 5, 6])); } // do something with result"
     },
     {
-      "id": 200,
+      "id": 203,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Flushable functions",
@@ -1615,7 +1639,7 @@
       "text": "Helper functions to mark a function as being flushable. A flushable function will be called when the end of the stream is reached. When it happens, it will be called with a special value none (see above). This value is never used in the normal course of processing. When it happens, the function should produce delayed values, if any. Unmarked functions are not flushable and will not be called when the end of the stream is reached."
     },
     {
-      "id": 201,
+      "id": 204,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`flushSymbol`",
@@ -1623,7 +1647,7 @@
       "text": "Used internally to mark a function as being flushable. The definition: const flushSymbol = Symbol.for('object-stream.flush');"
     },
     {
-      "id": 202,
+      "id": 205,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`flushable(fn, final = null)`",
@@ -1631,7 +1655,7 @@
       "text": "This function marks a function as being flushable. Its arguments are: fn is the function to be marked as flushable. final is an optional function that will be called when the end of the stream is reached with no arguments. Otherwise, fn will be called with a single argument none (see above). Defaults to null. It returns the augmented/modified function. // import chain, {none, flushable} from 'stream-chain'; // const {chain, none, flushable} = require('stream-chain'); import chain from 'stream-chain'; import {none, flushable} from 'stream-chain/defs.js'; let acc = 0; dataSource.pipe( chain([ flushable(x => { if (x === none) { return acc; // return the accumulated value } acc += x; return none; // produce no result }) ]) ); // if dataSource produces: 1, 2, 3 // then the result will be: 6 The same example can be reformulated like that: let acc = 0; dataSource .pipe(chain([ flushable( x => void acc += x, () => acc ) ])); // if dataSource produces: 1, 2, 3 // then the result will be: 6"
     },
     {
-      "id": 203,
+      "id": 206,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`isFlushable(fn)`",
@@ -1639,7 +1663,7 @@
       "text": "isFlushable(fn) is a companion to flushable(). It checks if a function is marked as flushable. It is mostly used internally."
     },
     {
-      "id": 204,
+      "id": 207,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Function lists",
@@ -1647,7 +1671,7 @@
       "text": "Helper functions to mark a function as being a wrapper for a list of functions. A function list is an array of functions used in chains. It is a feature used internally to optimize pipelines: when available a function list is inlined into the pipeline instead of using the wrapper function. It is used by gen and fun modules. This optimization is used for performance reasons and is enabled by default. In some cases this it can cause logical problems. For example, if you use finalValue() it will not work as expected if you use a function list. Essentially it will be globalized. If your intention was to confine the final value to a specific segment, use clearFunctionList() to suppress the optimization."
     },
     {
-      "id": 205,
+      "id": 208,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`fListSymbol`",
@@ -1655,7 +1679,7 @@
       "text": "Used internally to mark a function as being derived from a function list. The definition: const fListSymbol = Symbol.for('object-stream.fList');"
     },
     {
-      "id": 206,
+      "id": 209,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`setFunctionList(value, fns)`",
@@ -1663,7 +1687,7 @@
       "text": "This function marks a value as being derived from a function list. Its arguments are: value is the value to be marked, usually a function. fns is an array of functions. It returns the augmented/modified value."
     },
     {
-      "id": 207,
+      "id": 210,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`isFunctionList(fn)`",
@@ -1671,7 +1695,7 @@
       "text": "This function checks if a value is derived from a function list. It is mostly used internally."
     },
     {
-      "id": 208,
+      "id": 211,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`getFunctionList(fn)`",
@@ -1679,7 +1703,7 @@
       "text": "This function extracts the function list from a value. It is mostly used internally."
     },
     {
-      "id": 209,
+      "id": 212,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`clearFunctionList(fn)`",
@@ -1687,7 +1711,7 @@
       "text": "In some cases we want to suppress the function list optimization and use the wrapper function as is. A good example would be final values scoped for a specific function list. This function clears the function list from a value suppressing the optimization. It returns fn. Example: import {gen, clearFunctionList} from 'stream-chain'; // treated as a wrapper, the functions will be inlined const p1 = gen( x => x + 1, x => x x ); // treated as an opaque function const p2 = clearFunctionList( gen( x => x + 1, x => x x ) ); const c1 = gen(p1, p2); // effectively the same as: const c2 = gen( x => x + 1, x => x x, p2 );"
     },
     {
-      "id": 210,
+      "id": 213,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Stream type guards",
@@ -1695,7 +1719,7 @@
       "text": "Shape-based type predicates for distinguishing Node Streams from Web Streams. None of them import node:stream — all are pure duck-typing on method/state presence, so the Web guards are browser-safe to call. Used internally by chain() to dispatch incoming stream objects to the right adapter; exported for downstream consumers who need the same dispatch."
     },
     {
-      "id": 211,
+      "id": 214,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Web Streams",
@@ -1703,7 +1727,7 @@
       "text": "import {isReadableWebStream, isWritableWebStream, isDuplexWebStream} from 'stream-chain/defs.js'; isReadableWebStream(x) — true if x looks like a Web Streams ReadableStream (getReader + pipeTo). isWritableWebStream(x) — true if x looks like a Web Streams WritableStream (getWriter + abort). isDuplexWebStream(x) — true if x is a {readable, writable} pair (the shape returned by TransformStream and asWebStream)."
     },
     {
-      "id": 212,
+      "id": 215,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Node Streams",
@@ -1711,7 +1735,7 @@
       "text": "import {isReadableNodeStream, isWritableNodeStream, isDuplexNodeStream} from 'stream-chain/defs.js'; isReadableNodeStream(x) — true if x looks like a Node Readable (or Duplex/Transform). Checks for .pipe/.on/readableState. isWritableNodeStream(x) — true if x looks like a Node Writable (or Duplex/Transform). Checks for .write/.on/writableState. isDuplexNodeStream(x) — true if x is a Node Duplex/Transform. Node guards live in defs.js (not node:stream-importing code) so they can be called from any substrate without pulling Node Streams into a browser bundle."
     },
     {
-      "id": 213,
+      "id": 216,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "Exceptions",
@@ -1719,7 +1743,7 @@
       "text": "Exceptions"
     },
     {
-      "id": 214,
+      "id": 217,
       "page": "defs",
       "title": "Special values in generators",
       "heading": "`Stop`",
@@ -1727,7 +1751,7 @@
       "text": "Used to terminate the processing of a value by a pipeline. It can be thrown by any function in the pipeline. Usually returning the stop value is more convenient than throwing it. // import chain, {Stop} from 'stream-chain'; // const {chain, Stop} = require('stream-chain'); import chain from 'stream-chain'; import {Stop} from 'stream-chain/defs.js'; chain([ function () { for (let i = 0; ; ++i) yield i; }, n => { if (n > 1000) throw new Stop(); return n; } ]); // a stream produces numbers from 0 to 1000 inclusively"
     },
     {
-      "id": 215,
+      "id": 218,
       "page": "fun",
       "title": "`fun(...fns)`",
       "heading": "`fun(...fns)`",
@@ -1735,7 +1759,7 @@
       "text": "fun() is a function-form companion to gen(). It wraps a list of functions organized as a sequential pipeline, returning the complete batch of outputs for a single input instead of yielding them one at a time."
     },
     {
-      "id": 216,
+      "id": 219,
       "page": "fun",
       "title": "`fun(...fns)`",
       "heading": "`fun(...fns)`",
@@ -1743,7 +1767,7 @@
       "text": "Functions run left to right, the same order as gen() — the value flows through them in array order (fun(f, g, h) applies f, then g, then h). The differences with gen() are: It returns a function instead of an asynchronous generator function. For purely synchronous pipelines it returns a synchronous result; for asynchronous pipelines it returns a Promise. Values produced by generator functions are collected in arrays and passed with many() of defs. See many values."
     },
     {
-      "id": 217,
+      "id": 220,
       "page": "fun",
       "title": "`fun(...fns)`",
       "heading": "Why `fun()` exists alongside `gen()`",
@@ -1751,7 +1775,7 @@
       "text": "fun() is the original executor — it predates the async-generator syntax sugar (async function, yield, etc.) that makes gen() ergonomic. Back then, returning multiple values from a function meant returning a flat data structure; that's exactly what Many was introduced for. gen() was added later, once the language let you express the same semantics with a generator body. fun() is kept around for two reasons: Historical / API stability — it's part of the original surface and existing callers shouldn't have to migrate. Slightly faster than gen() on sync pipelines — no async-generator frame per yield. If your pipeline is purely synchronous and per-input output is bounded, fun() can be the more efficient choice."
     },
     {
-      "id": 218,
+      "id": 221,
       "page": "fun",
       "title": "`fun(...fns)`",
       "heading": "Memory caveat",
@@ -1759,7 +1783,7 @@
       "text": "Because fun() returns the entire batch of outputs at once (collected into a Many), its memory footprint scales with the total number of values produced from a single input. If a stage in the pipeline emits unbounded values (a generator yielding many items, an explicit many([...]) of N items, etc.), fun() will hold all of them in memory before returning. gen(), by contrast, yields outputs one at a time and never accumulates — it is the safer default for unbounded pipelines. For this reason fun() requires an explicit import — it's available from stream-chain/fun.js directly and via the /web and /core subpath chains, but it is deliberately not re-exported from stream-chain / stream-chain/node. The friction is intentional: it makes you think about the output-size profile before reaching for it. Reach for fun() when: You know the output size per input is bounded and small (typical: 0-10 items). You want a synchronous result for synchronous pipelines (avoids the async-generator overhead — it's measurably faster). You need a callable function value, not a generator, for composing with other function-shaped APIs. Note on null/undefined: Like gen(), fun() is a general-purpose compositor and passes null/undefined through the pipeline like any other value. This differs from asStream() and chain()>), which treat null/undefined as none (skip) because Node.js streams reserve these values for end-of-stream signaling. Use none explicitly for consistent skip behavior across all contexts."
     },
     {
-      "id": 219,
+      "id": 222,
       "page": "fun",
       "title": "`fun(...fns)`",
       "heading": "Examples",
@@ -1767,7 +1791,7 @@
       "text": "import fun from 'stream-chain/fun.js'; import {getManyValues} from 'stream-chain/defs.js'; const chain = fun( function (n) { for (let i = 0; i x x ); for (const i of getManyValues(await chain(3))) { console.log(i); // 0, 1, 4 }"
     },
     {
-      "id": 220,
+      "id": 223,
       "page": "gen",
       "title": "`gen(...fns)`",
       "heading": "`gen(...fns)`",
@@ -1775,7 +1799,7 @@
       "text": "gen() creates a pipeline of functions that is wrapped as an asynchronous generator function. All types of functions are supported in the pipeline. In most cases you don't need to use it directly. It is used internally by the chain()>) function. The example of usage: import gen from 'stream-chain/gen.js'; // const {gen} = require('stream-chain/gen.js');"
     },
     {
-      "id": 221,
+      "id": 224,
       "page": "gen",
       "title": "`gen(...fns)`",
       "heading": "`gen(...fns)`",
@@ -1783,7 +1807,7 @@
       "text": "The function takes a variable number of functions and returns an asynchronous generator function. Functions run left to right — the value flows through them in array order, so gen(f, g, h) applies f, then g, then h (for a single plain value, gen(f, g, h)(x) produces h(g(f(x)))). Instead of a function you can use an array — all arrays will be flattened and their elements will be included verbatim. All falsy values will be simply ignored. Functions can use any special values defined in defs (and re-exported in chain()>)). If at least one function is \"flushable\" (see flushable functions) then the generator function will be marked as flushable. The resulting function will be marked as having a function list (see function lists). Note on null/undefined: gen() is a general-purpose compositor and passes null/undefined through the pipeline like any other value. This differs from asStream() and chain()>), which treat null/undefined as none (skip) because Node.js streams reserve these values for end-of-stream signaling. Use none explicitly for consistent skip behavior across all contexts."
     },
     {
-      "id": 222,
+      "id": 225,
       "page": "gen",
       "title": "`gen(...fns)`",
       "heading": "Examples",
@@ -1791,7 +1815,7 @@
       "text": "import gen from 'stream-chain/gen.js'; const chain = gen( function (n) { for (let i = 0; i x x ); for await (const i of chain(3)) { console.log(i); // 0, 1, 4 }"
     },
     {
-      "id": 223,
+      "id": 226,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Why hwm matters",
@@ -1799,7 +1823,7 @@
       "text": "highWaterMark (hwm) is the queue-size threshold at which a stream signals backpressure to its producer. When the internal queue holds at least hwm items, the producer is told to slow down so the consumer can catch up. Properly-written stream code reacts to that signal; ignoring it lets the queue grow unboundedly, which costs memory and risks OOM on large streams. This page covers what hwm is, how Node streams and Web Streams differ in their defaults and semantics, and how to set it through chain(), asStream(), and asWebStream()."
     },
     {
-      "id": 224,
+      "id": 227,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Why hwm matters",
@@ -1807,7 +1831,7 @@
       "text": "Streams are about flow control between a producer and a consumer that may run at different speeds. The internal queue between them absorbs short-term mismatches; hwm decides \"how short is short.\" Too small → frequent throttling round-trips between producer and consumer; more scheduling overhead per item. Too large → more buffered items; more memory; bursts may complete entirely before backpressure ever kicks in. Unbounded (the buggy case) → producer ignores backpressure, queue grows with input size, eventual OOM. The right hwm depends on item size, consumer latency variance, and how much memory you can afford to buffer."
     },
     {
-      "id": 225,
+      "id": 228,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Node streams: `Duplex` / `Transform` / `Writable`",
@@ -1815,7 +1839,7 @@
       "text": "Defaults: Object-mode streams (objectMode: true): highWaterMark = 16 (items) Byte-mode streams: highWaterMark = 16384 (bytes) Backpressure mechanism: stream.write(chunk) returns false when the writable buffer has at least hwm items queued. Writers should pause and resume on the 'drain' event. Similarly, stream.push(value) inside a Transform/Duplex returns false when the readable side is full; the implementation should stop pushing and resume from read(). Configurable per-side: Node Duplex accepts separate readableHighWaterMark and writableHighWaterMark in addition to the unified highWaterMark. See Node's Duplex docs."
     },
     {
-      "id": 226,
+      "id": 229,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Web Streams: `ReadableStream` / `WritableStream` / `{readable, writable}` duplex pair",
@@ -1823,7 +1847,7 @@
       "text": "Defaults: Default queuing strategy for object streams: {highWaterMark: 1, size: () => 1} — yes, 1. For byte streams: defaults are based on byte length (ByteLengthQueuingStrategy). Backpressure mechanism: controller.desiredSize reports (highWaterMark - queueSize). When number}. Built-ins: CountQueuingStrategy({highWaterMark}), ByteLengthQueuingStrategy({highWaterMark}). Note: Web Streams' default hwm of 1 is much smaller than Node's 16. For many workloads this means more throttling round-trips on Web. See the perf notes below."
     },
     {
-      "id": 227,
+      "id": 230,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Setting options in this project",
@@ -1831,7 +1855,7 @@
       "text": "Setting options in this project"
     },
     {
-      "id": 228,
+      "id": 231,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "`chain(fns, options)` — Node side (`stream-chain` / `stream-chain/node`)",
@@ -1839,7 +1863,7 @@
       "text": "options is spread into the underlying Duplex constructor. Pass any Node DuplexOptions (including highWaterMark, readableHighWaterMark, writableHighWaterMark): import chain from 'stream-chain'; const pipe = chain([source, fn1, fn2, sink], { highWaterMark: 64, // both sides // or: readableHighWaterMark: 100, // readable only writableHighWaterMark: 32 // writable only }); If you pass functions wrapped with asStream() inside the chain, those wrappers were created with their OWN options. The chain doesn't reconfigure pre-built streams — only the Duplex it creates around them."
     },
     {
-      "id": 229,
+      "id": 232,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "`asStream(fn, options)` — Node-side wrapper",
@@ -1847,7 +1871,7 @@
       "text": "Same shape as chain(). Spread into Duplex: import asStream from 'stream-chain/asStream.js'; const s = asStream(myFn, {highWaterMark: 64});"
     },
     {
-      "id": 230,
+      "id": 233,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "`chain(fns, options)` — Web side (`stream-chain/web`)",
@@ -1855,7 +1879,7 @@
       "text": "options uses Web Streams' standard QueuingStrategy (the same {highWaterMark, size} shape accepted by new ReadableStream(..., strategy) / new WritableStream(..., strategy)). It's forwarded to every asWebStream stage the chain creates: import chain from 'stream-chain/web'; const c = chain([source, fn1, fn2, sink], { strategy: {highWaterMark: 64}, // shorthand: both sides of each new stage // or per-side: readableStrategy: {highWaterMark: 100}, writableStrategy: {highWaterMark: 32}, // or full built-in strategy: readableStrategy: new CountQueuingStrategy({highWaterMark: 100}) }); Per-side strategies override the shorthand strategy. Pre-built {readable, writable} items in fns keep their own settings; only newly-wrapped stages get the chain's options."
     },
     {
-      "id": 231,
+      "id": 234,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "`asWebStream(fn, options)` — Web-side wrapper",
@@ -1863,7 +1887,7 @@
       "text": "Same fields as the /web chain(): import asWebStream from 'stream-chain/asWebStream.js'; const ts = asWebStream(myFn, {strategy: {highWaterMark: 64}});"
     },
     {
-      "id": 232,
+      "id": 235,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Perf implications",
@@ -1871,7 +1895,7 @@
       "text": "The bench file bench/raw-streams.js compares Node Duplex vs Web {readable, writable} at default hwm with proper per-item backpressure. With the project's asStream / asWebStream executors: Node-side chain() with default hwm=16 amortizes the per-item Promise overhead well — push is cheap, drain events are batched. Web-side chain() with default hwm=1 pays per-item Promise resolution cost on every push. Increasing hwm reduces the wait-for-drain frequency but increases steady-state buffer size. Rough rules of thumb when tuning: For stream-of-many-small-items workloads (objects passing through a pipeline), Web users see meaningful wins from highWaterMark: 16 or 64 on the readable side — the chain spends less time round-tripping with the consumer. For stream-of-large-items workloads (big buffers, big objects), keep hwm modest — each buffered item is expensive in memory. For bursty-source workloads (one input that expands to many outputs via a generator), the per-item backpressure pattern keeps the queue at hwm regardless of burst size. Increasing hwm changes the steady-state queue size, not the maximum. The asStream / asWebStream executors honor backpressure per push — no matter how large the burst, the queue never exceeds hwm. This was an explicit design fix in v4."
     },
     {
-      "id": 233,
+      "id": 236,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "What hwm does NOT change",
@@ -1879,7 +1903,7 @@
       "text": "It doesn't bound the total memory used by the stream over its lifetime — that's a function of how many in-flight chunks the consumer is also holding (event listeners that retain values, etc.). It doesn't change the semantic order of values flowing through the chain — all items are still processed exactly once, in order. It doesn't affect the chain's error-propagation behavior or the stop/finalValue/many/none semantics."
     },
     {
-      "id": 234,
+      "id": 237,
       "page": "highWaterMark",
       "title": "Why hwm matters",
       "heading": "Related",
@@ -1887,7 +1911,7 @@
       "text": "asStream — Node-side executor. asWebStream — Web-side executor. chain()>) — pipeline factory. Node Stream backpressure docs Web Streams queuing strategies"
     },
     {
-      "id": 235,
+      "id": 238,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/parser.js`",
@@ -1895,7 +1919,7 @@
       "text": "jsonl is a module that parses and stringifies JSON Lines files. Substrate parity: parser and stringer are available for both Node Streams and Web Streams. Node Web ---------------------------------------- ---------------------------------------------- parserStream parserWebStream stringerStream stringerWebStream The substrate-free parser() function works on both sides — lift it via asStream/asWebStream (or just drop it into a chain([...]) — the chain factory does the lifting for you). For reading from / writing to local files, the file-edge composites (parseFile / stringerToFile) replace the fs.createReadStream(...) -> parserStream() -> ... and ... -> stringerStream() -> fs.createWriteStream(...) patterns with a single fused pipeline that skips the per-chunk Transform/Writable boundaries — substantially faster for round-trip workloads. Sections on this page: Parsers: jsonl/parser.js — substrate-free function pipeline; also exports jsonlParser (raw per-line factory). jsonl/parserStream.js — Node Duplex. jsonl/parserWebStream.js — Web Streams duplex pair. Stringers: jsonl/stringer.js — function-pipeline flushable (canonical building block). jsonl/stringerStream.js — Node Transform. jsonl/stringerWebStream.js — Web Streams TransformStream. Factory-bundled entries — one factory carrying .asStream / .asWebStream, plus node/jsonl & web/jsonl barrels. File-edge composites (Node-only): jsonl/file/parser.js — parseFile(). jsonl/file/stringer.js — stringerToFile(). Supporting helpers."
     },
     {
-      "id": 236,
+      "id": 239,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/parser.js`",
@@ -1903,7 +1927,7 @@
       "text": "This module defines the parser function: parser([options]). It takes an optional options object (or a reviver function directly, as a shorthand) and returns a function chain that parses JSON Lines files. Emitted records are {key, value} where key is the zero-based input line index and value is the parsed object. Empty lines are dropped silently. options recognizes: reviver — optional JSON.parse reviver function. ignoreErrors (boolean) — if truthy, lines that fail to parse are dropped silently. The line counter still increments on every line including the failed ones, so the keys reflect the source line index with gaps (e.g. {key:0}, {key:2}, {key:4} for \"good, bad, good, bad, good\"). Backwards-compatible behavior. errorIndicator (any value, presence-checked) — alternative error handling. When the option is set (even to undefined), parse failures don't propagate as exceptions; instead the indicator value — or its return value, if it's a function — replaces the failed line. The line counter only increments on emit, so the keys stay sequential. errorIndicator: undefined — drop the failed line (counter doesn't bump). errorIndicator: null — emit {key: N, value: null} for the failed line (counter bumps). errorIndicator: (error, input, reviver) => unknown — the return value replaces the line. Returning undefined drops it. When both errorIndicator and ignoreErrors are set, errorIndicator wins. The returned function is constructed with gen(). A raw export complements the streaming form: jsonlParser(options?) — the per-line factory without the fixUtf8Stream -> lines input front. Use when chunks already arrive line-aligned and the standard front is unnecessary."
     },
     {
-      "id": 237,
+      "id": 240,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Examples",
@@ -1911,7 +1935,7 @@
       "text": "// const {chain} = require('stream-chain'); // const {parser} = require('stream-chain/jsonl/parser.js'); import chain from 'stream-chain'; import parser from 'stream-chain/jsonl/parser.js'; import fs from 'node:fs'; import zlib from 'node:zlib'; chain([ fs.createReadStream(fileName), zlib.createGunzip(), parser(), x => console.log(x) // prints objects ]); With errorIndicator to keep going through malformed lines while preserving sequential keys: import parser from 'stream-chain/jsonl/parser.js'; chain([ fs.createReadStream('mixed.jsonl'), parser({errorIndicator: (err, line) => ({error: err.message, line: line})}), rec => console.log(rec) // {key, value}; value is either parsed JSON or the error envelope ]);"
     },
     {
-      "id": 238,
+      "id": 241,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/parserStream.js`",
@@ -1919,7 +1943,7 @@
       "text": "This module defines the parser as a stream: parserStream([options]). It takes an optional options object as an argument and returns a stream that parses JSON Lines files. options is an object used by asStream(). It defaults writableObjectMode to false and readableObjectMode to true. Additionally it forwards the parser-specific options (reviver, ignoreErrors, errorIndicator) — see jsonl/parser.js for their semantics. Effectively, it is parser() wrapped with asStream() with the proper default for stream object modes."
     },
     {
-      "id": 239,
+      "id": 242,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Examples",
@@ -1927,7 +1951,7 @@
       "text": "// const {chain} = require('stream-chain'); // const {parserStream} = require('stream-chain/jsonl/parserStream.js'); import chain from 'stream-chain'; import parserStream from 'stream-chain/jsonl/parserStream.js'; import fs from 'node:fs'; import zlib from 'node:zlib'; chain([ fs.createReadStream(fileName), zlib.createGunzip(), parserStream(), x => console.log(x) // prints objects ]);"
     },
     {
-      "id": 240,
+      "id": 243,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/parserWebStream.js`",
@@ -1935,7 +1959,7 @@
       "text": "This module defines the parser as a Web Streams duplex pair: parserWebStream([options]). It is parser() wrapped with asWebStream(), symmetric to parserStream for the Web Streams substrate. options is the standard asWebStream options shape plus the parser-specific knobs: reviver — optional JSON.parse reviver function. ignoreErrors (boolean) — if truthy, lines that fail to parse are dropped silently (counter still bumps). errorIndicator — value or function used to substitute for failed lines instead of throwing; see jsonl/parser.js for the precise semantics. strategy / readableStrategy / writableStrategy — Web Streams QueuingStrategy options. Returns {readable, writable} where each emitted record is {key, value}: key is the zero-based line index in the input, value is the parsed object."
     },
     {
-      "id": 241,
+      "id": 244,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Examples",
@@ -1943,7 +1967,7 @@
       "text": "// const {parserWebStream} = require('stream-chain/jsonl/parserWebStream.js'); import chain from 'stream-chain/web'; import parserWebStream from 'stream-chain/jsonl/parserWebStream.js'; const c = chain([ parserWebStream(), obj => console.log(obj) // {key: N, value: parsedObject} ]); fetchedReadableStream.pipeTo(c.writable);"
     },
     {
-      "id": 242,
+      "id": 245,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/stringer.js`",
@@ -1951,7 +1975,7 @@
       "text": "Function-pipeline JSONL stringer: stringer([options]). Returns a flushable suitable as a stage in a gen([...]) or chain([...]) pipeline — one input value becomes one JSON-stringified line, separated by separator (default \"\\n\"), with optional prefix / suffix / emptyValue framing. This is the canonical stringer building block. stringerStream (Node Transform) and stringerWebStream (Web TransformStream) keep their existing stream-shaped contracts for stream consumers; the function form is what the file-edge stringerToFile composes with. options recognizes the same fields as stringerStream: prefix, suffix, separator, emptyValue, replacer, space."
     },
     {
-      "id": 243,
+      "id": 246,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/stringerStream.js`",
@@ -1959,7 +1983,7 @@
       "text": "This module defines the stringer as a stream: stringerStream([options]). It takes an optional options object as an argument and returns a stream that stringifies JSON Lines files. options is an object used by Duplex. It defaults writableObjectMode to true and readableObjectMode to false. Additionally, it defines the following optional properties to customize the output: replacer — a function. It is used as a second argument to JSON.stringify(). space — a number or a string. It is used as a third argument to JSON.stringify(). prefix — a string. It is used as a text to be prepended to the output. Defaults to an empty string. suffix — a string. It is used as a text to be appended to the output. Defaults to an empty string. separator — a string. It is used as a separator between items in the output. Defaults to a newline. emptyValue — a string. It is used as a text to be used when no values were present but the stream was closed. Defaults to prefix + suffix. Warning: specifying prefix, suffix, separator, or emptyValue may result in an output that is not valid JSON Lines."
     },
     {
-      "id": 244,
+      "id": 247,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Examples",
@@ -1967,7 +1991,7 @@
       "text": "A simple JSONL output: // const {chain} = require('stream-chain'); // const {parser} = require('stream-chain/jsonl/parser.js'); // const {stringerStream} = require('stream-chain/jsonl/stringerStream.js'); import chain from 'stream-chain'; import parser from 'stream-chain/jsonl/parser.js'; import stringerStream from 'stream-chain/jsonl/stringerStream.js'; import fs from 'node:fs'; import zlib from 'node:zlib'; chain([ fs.createReadStream(fileName), zlib.createGunzip(), parser(), x => [x], // wrap each object in an array stringerStream() // produces a valid JSON Lines file ]); Return an array of objects: const asArray = stringerStream({ prefix: '[', suffix: ']', separator: ',' }); // for a stream of numbers: 1, 2, 3 // it produces this string: // [1,2,3]"
     },
     {
-      "id": 245,
+      "id": 248,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/stringerWebStream.js`",
@@ -1975,7 +1999,7 @@
       "text": "This module defines the stringer as a Web Streams TransformStream: stringerWebStream([options]). Symmetric to stringerStream for the Web Streams substrate — same JSON serialization, same prefix/suffix/separator/emptyValue contract, same replacer/space arguments to JSON.stringify(). The transform stage is synchronous, so a TransformStream is the natural shape; flush() emits the suffix (or emptyValue/prefix+suffix on an empty stream) at close time. options accepts: prefix, suffix, separator, emptyValue — same semantics as stringerStream. replacer, space — same semantics as JSON.stringify(). strategy / readableStrategy / writableStrategy — Web Streams QueuingStrategy options (strategy is shorthand for both sides; per-side wins). Returns a TransformStream — usable directly in a /web chain or via pipeThrough()."
     },
     {
-      "id": 246,
+      "id": 249,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Examples",
@@ -1983,7 +2007,7 @@
       "text": "// const {stringerWebStream} = require('stream-chain/jsonl/stringerWebStream.js'); import chain from 'stream-chain/web'; import stringerWebStream from 'stream-chain/jsonl/stringerWebStream.js'; const c = chain([ // produce objects ... stringerWebStream() ]); c.readable.pipeTo(destination);"
     },
     {
-      "id": 247,
+      "id": 250,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Factory-bundled entries",
@@ -1991,7 +2015,7 @@
       "text": "The modules above keep the substrates in separate files (parser.js is browser-safe; parserStream.js pulls in node:stream). If you'd rather have one factory that carries the adapters as methods — jsonlParser.asStream(options) / jsonlParser.asWebStream(options) — import a substrate-flavored entry: Import factory() returns .asStream .asWebStream ------------------------------------- --------------------- ------------- --------------------- stream-chain/node/jsonl/parser.js gen chain Node Duplex Web pair stream-chain/web/jsonl/parser.js gen chain — Web pair stream-chain/node/jsonl/stringer.js Node Transform itself Web TransformStream stream-chain/web/jsonl/stringer.js Web TransformStream — itself The Node entries attach .asStream; the Web entries omit it (and never import node:stream), so they stay browser-safe. Each entry also re-exports the raw jsonlParser per-line factory; the parser option type is JsonlParserOptions, the item type JsonlItem, the stringer option type JsonlStringerOptions. A checkErrors?: boolean option is accepted on the parser as a documented no-op (the default path already throws on bad lines). import jsonlParser from 'stream-chain/node/jsonl/parser.js'; import jsonlStringer from 'stream-chain/node/jsonl/stringer.js'; const dup = jsonlParser.asStream(); // Node Duplex: text in, {key, value} out const web = jsonlStringer.asWebStream(); // Web TransformStream: objects in, JSONL text out Two curated barrels bundle a substrate's pair under their canonical names: import {jsonlParser, jsonlStringer} from 'stream-chain/node/jsonl'; import {jsonlParser, jsonlStringer} from 'stream-chain/web/jsonl';"
     },
     {
-      "id": 248,
+      "id": 251,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Migrating from stream-json",
@@ -1999,7 +2023,7 @@
       "text": "stream-json's JSONL is a re-export of stream-chain's and is deprecated. Swap the import specifier — the call sites (jsonlParser.asStream(), etc.) are unchanged: stream-json stream-chain ----------------------------------- ------------------------------------- stream-json/core/jsonl/parser.js stream-chain/jsonl/parser.js (pure) stream-json/jsonl/parser.js stream-chain/node/jsonl/parser.js stream-json/web/jsonl/parser.js stream-chain/web/jsonl/parser.js stream-json/jsonl/stringer.js stream-chain/node/jsonl/stringer.js stream-json/web/jsonl/stringer.js stream-chain/web/jsonl/stringer.js"
     },
     {
-      "id": 249,
+      "id": 252,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "File-edge composites",
@@ -2007,7 +2031,7 @@
       "text": "For local file workloads, jsonl/file/parser.js and jsonl/file/stringer.js compose the JSONL parser / stringer with node:fs/promises-backed block I/O into a single fused gen([...]) pipeline. Skipping the per-chunk Transform/Writable boundaries that a fs.createReadStream -> parserStream -> ... -> stringerStream -> fs.createWriteStream arrangement crosses makes round-trip workloads substantially faster. These are Node-only — they import node:fs/promises and node:stringdecoder."
     },
     {
-      "id": 250,
+      "id": 253,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/file/parser.js`",
@@ -2015,7 +2039,7 @@
       "text": "parseFile([options]) returns a gen() pipeline shaped as (path) => AsyncGenerator . Internally it composes the asyncBlockReader async generator with the standard JSONL parser. options recognizes: readBlockSize (number, default: 65536) — block size in bytes for fileHandle.read(). All parser options (reviver, ignoreErrors, errorIndicator) — forwarded to the underlying parser(). Drive the pipeline with pipe(...) so the parser's flushable runs its end-of-input flush (otherwise the last line of a file without a trailing newline is held in the line buffer and never emitted), then iterate or drain(...): import {pipe} from 'stream-chain/utils/pipe.js'; import {drain} from 'stream-chain/utils/drain.js'; import parseFile from 'stream-chain/jsonl/file/parser.js'; // Iterate records: for await (const {key, value} of pipe(parseFile())('input.jsonl')) { console.log(key, value); } // Or sum-and-count with an in-pipeline reducer: let count = 0; let sum = 0; const c = pipe(parseFile(), r => { ++count; sum += r.value.amount; }); await drain(c('input.jsonl'));"
     },
     {
-      "id": 251,
+      "id": 254,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "`jsonl/file/stringer.js`",
@@ -2023,7 +2047,7 @@
       "text": "stringerToFile(path, [options]) returns a gen() pipeline shaped as (value) => AsyncGenerator — the terminal sink for a chain. Internally it composes the function-form stringer() with the asyncBlockWriter flushable. options recognizes: writeBlockSize (number, default: 1 MB) — buffered block size before issuing a fileHandle.write(). All stringer options (prefix, suffix, separator, emptyValue, replacer, space) — forwarded to the underlying stringer(). The writer's final() runs on flush (when none propagates through the pipe) and is what closes the file handle, so the chain MUST be driven through pipe(...): import {pipe} from 'stream-chain/utils/pipe.js'; import {drain} from 'stream-chain/utils/drain.js'; import parseFile from 'stream-chain/jsonl/file/parser.js'; import stringerToFile from 'stream-chain/jsonl/file/stringer.js'; // Strip the {key, value} envelope, write values back as plain JSONL: const c = pipe(parseFile(), r => r.value, stringerToFile('output.jsonl')); await drain(c('input.jsonl'));"
     },
     {
-      "id": 252,
+      "id": 255,
       "page": "jsonl",
       "title": "`jsonl/parser.js`",
       "heading": "Supporting helpers",
@@ -2031,7 +2055,7 @@
       "text": "asyncBlockReader — (options) => (path) async-yields UTF-8 string blocks via fs/promises.open + StringDecoder. asyncBlockWriter — (path, options) flushable that buffers string fragments into fixed-size blocks via fileHandle.write and closes the handle on flush. pipe — one-shot single-value driver that runs the chain on a value and then flushes with none. drain — awaits an async iterable and returns its last yielded value (typically undefined for sink-terminated chains)."
     },
     {
-      "id": 253,
+      "id": 256,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "`makeStreamPuller(stream)`",
@@ -2039,7 +2063,7 @@
       "text": "makeStreamPuller() wraps a Node Readable as a non-destructive async iterator. It's a thin helper over Node's built-in stream.iterator({destroyOnReturn: false}) — the convenience is in picking the right options for downstream consumers (stream-join, stream-sorting) that need original-error preservation and the ability to break out of iteration without destroying the source. The example of usage: import makeStreamPuller from 'stream-chain/utils/streamPuller.js'; // const {makeStreamPuller} = require('stream-chain/utils/streamPuller.js');"
     },
     {
-      "id": 254,
+      "id": 257,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "`makeStreamPuller(stream)`",
@@ -2047,7 +2071,7 @@
       "text": "The function accepts the following argument: stream — a Node Readable (any object mode). Listeners are attached immediately on call. The function returns an AsyncIterableIterator that implements the full async-iterator protocol: next() — returns a Promise . Resolves with {value: chunk, done: false} while items are flowing, {value: undefined, done: true} once the stream ends. Rejects with the original 'error' value (verbatim, no AbortError wrapping) if the stream errors, or with Error('Premature close') if the stream is destroyed without first emitting 'end' or 'error'. return(value?) — finalizes iteration without destroying the source stream. Returns Promise . Automatically invoked by for await on break, throw, or early return. The source remains usable afterwards — caller controls its lifecycle. Symbol.asyncIterator — returns this. Lets the puller be used directly in for await (const v of puller). The contract is exactly that of Node's stream.iterator({destroyOnReturn: false}); the wrapper exists so consumers don't have to remember the option name and so the API matches makeWebStreamPuller."
     },
     {
-      "id": 255,
+      "id": 258,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "Why \"non-destructive\" matters",
@@ -2055,7 +2079,7 @@
       "text": "By default, breaking out of for await (const v of readable) calls iter.return(), which destroys the source stream. That's the right behavior for one-shot iteration. But for stream merging / sorting use cases, the consumer often wants to: Read partial input, decide to abandon early, and let the caller continue using the source for something else. Switch between multiple readers without tearing down the underlying stream. Re-acquire a new iterator over the same source later in the pipeline. destroyOnReturn: false keeps the source alive; makeStreamPuller is the no-typo-required form."
     },
     {
-      "id": 256,
+      "id": 259,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "Examples",
@@ -2063,7 +2087,7 @@
       "text": "import makeStreamPuller from 'stream-chain/utils/streamPuller.js'; // for-await idiom -- break leaves the source alive const puller = makeStreamPuller(readable); for await (const chunk of puller) { if (shouldStop(chunk)) break; process(chunk); } console.log(readable.destroyed); // false // manual driving -- explicit next() / return() calls const iter = makeStreamPuller(readable); const first = await iter.next(); if (first.done) return; process(first.value); // ... decide to stop ... await iter.return();"
     },
     {
-      "id": 257,
+      "id": 260,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "Errors",
@@ -2071,7 +2095,7 @@
       "text": "import makeStreamPuller from 'stream-chain/utils/streamPuller.js'; const original = new Error('source failure'); readable.destroy(original); const puller = makeStreamPuller(readable); try { for await (const v of puller) { / ... / } } catch (e) { // e === original (no AbortError wrapping) }"
     },
     {
-      "id": 258,
+      "id": 261,
       "page": "streamPuller",
       "title": "`makeStreamPuller(stream)`",
       "heading": "See also",
@@ -2079,7 +2103,7 @@
       "text": "asStream() — the inverse: wraps a function as a Duplex. makeWebStreamPuller() — Web Streams counterpart. highWaterMark — backpressure background."
     },
     {
-      "id": 259,
+      "id": 262,
       "page": "typed-streams",
       "title": "typed streams",
       "heading": "typed streams",
@@ -2087,7 +2111,7 @@
       "text": "typed-streams is a collection of typed stream wrappers to simplify using stream-chain with TypeScript. They allow to specify the type of the input and output streams. Four classes are exported: TypedReadable extends Readable. TypedWritable extends Writable. TypedDuplex extends Duplex. TypedTransform extends Transform. In all those classes R means a type that can be read from a stream, and W means a type that can be written to a stream. Examples: import chain from 'stream-chain'; import {TypedTransform} from 'stream-chain/typed-streams.js'; const a = new Transform({ objectMode: true, transform(x, , callback) { callback(null, String(x + 1)); } }), b = new TypedTransform ({ objectMode: true, transform(x, , callback) { callback(null, String(x + 1)); } }); const pipeline1 = chain([a] as const); // Chain const pipeline2 = chain([b] as const); // Chain const pipeline3 = chain([a as TypedTransform ] as const); // Chain"
     },
     {
-      "id": 260,
+      "id": 263,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Node ↔ Web mapping",
@@ -2095,7 +2119,7 @@
       "text": "utils is a collection of useful utilities: Slicing: skip() skipWhile() take() takeWhile() takeWithSkip() Folding AKA reducing: fold() reduce() reduceStream() reduceWebStream() scan() Adapting: makeStreamPuller() makeWebStreamPuller() readableFrom() readableWebStreamFrom() Stream helpers: fixUtf8Stream() lines() batch() Driving gen pipelines: pipe() drain() Block I/O (Node-only): asyncBlockReader() asyncBlockWriter()"
     },
     {
-      "id": 261,
+      "id": 264,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Node ↔ Web mapping",
@@ -2103,7 +2127,7 @@
       "text": "For utilities that depend on a stream substrate, every Node counterpart has a Web counterpart with the same contract — different return shape (Node Readable/Writable/Duplex vs. Web ReadableStream/WritableStream/{readable, writable}), same behavior: Node Web -------------------------------------- -------------------------------------------------------- readableFrom() readableWebStreamFrom() reduceStream() reduceWebStream() makeStreamPuller() makeWebStreamPuller() The JSONL pair lives in its own module — see jsonl for parserStream/parserWebStream and stringerStream/stringerWebStream. For utilities without a substrate (object slicing, folding, scanning, batching, UTF-8 repartitioning, line splitting), a single module works on both sides — pick by what you compose them into."
     },
     {
-      "id": 262,
+      "id": 265,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Slicing",
@@ -2111,7 +2135,7 @@
       "text": "Slicing"
     },
     {
-      "id": 263,
+      "id": 266,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/skip.js`",
@@ -2119,7 +2143,7 @@
       "text": "skip(n) skips n items from the beginning of a stream. // const {skip} = require('stream-chain/utils/skip.js'); import skip from 'stream-chain/utils/skip.js'; chain([ dataStream, skip(5) // skip 5 items ]);"
     },
     {
-      "id": 264,
+      "id": 267,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/skipWhile.js`",
@@ -2127,7 +2151,7 @@
       "text": "skipWhile(fn) skips items from the beginning of a stream until fn returns a falsy value. fn is called with a single argument: the item. As soon as fn returns false, all items will go through and the function will not be consulted anymore. fn can be an asynchronous function. // const {skipWhile} = require('stream-chain/utils/skipWhile.js'); import skipWhile from 'stream-chain/utils/skipWhile.js'; chain([ dataStream, skipWhile(item => item.foo === 'bar') // skip items until foo is not bar ]);"
     },
     {
-      "id": 265,
+      "id": 268,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/take.js`",
@@ -2135,7 +2159,7 @@
       "text": "take(n, finalValue) takes n items from the beginning of a stream, then returns finalValue, which defaults to none (see defs for more details). If you want to stop a stream early, use stop as the finalValue. // const {take} = require('stream-chain/utils/take.js'); import take from 'stream-chain/utils/take.js'; chain([ function () { for (let i = 0; ; ++i) yield i; }, take(5, stop) // take 5 items and stop the stream ]);"
     },
     {
-      "id": 266,
+      "id": 269,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/takeWhile.js`",
@@ -2143,7 +2167,7 @@
       "text": "takeWhile(fn, finalValue) takes items from the beginning of a stream until fn returns a falsy value. fn is called with a single argument: the item. As soon as fn returns false, takeWhile() will start returning finalValue, which defaults to none (see defs for more details) and fn will not be consulted anymore. fn can be an asynchronous function. If you want to stop a stream early, use stop as the finalValue. // const {takeWhile} = require('stream-chain/utils/takeWhile.js'); import takeWhile from 'stream-chain/utils/takeWhile.js'; chain([ function () { for (let i = 0; ; ++i) yield i; }, x => x x, takeWhile(item => item < 55, stop) // take items less than 55 and stop the stream ]);"
     },
     {
-      "id": 267,
+      "id": 270,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/takeWithSkip.js`",
@@ -2151,7 +2175,7 @@
       "text": "takeWithSkip(n, skip, finalValue) skips skip items from the beginning of a stream, then takes n items. See notes on finalValue in the take() section above. skip defaults to 0. // const {takeWithSkip} = require('stream-chain/utils/takeWithSkip.js'); import takeWithSkip from 'stream-chain/utils/takeWithSkip.js'; chain([ function () { for (let i = 0; ; ++i) yield i; }, takeWithSkip(5, 2, stop) // skip 2 items, take 5 items ]);"
     },
     {
-      "id": 268,
+      "id": 271,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Folding AKA reducing",
@@ -2159,7 +2183,7 @@
       "text": "Folding AKA reducing"
     },
     {
-      "id": 269,
+      "id": 272,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/fold.js`",
@@ -2167,7 +2191,7 @@
       "text": "fold(fn, initialValue) reduces a stream into a single value. fn is called with two arguments: the accumulator and the current item. The accumulator is the result of the previous call to fn or initialValue for the very first call. fn can be an asynchronous function. // const {fold} = require('stream-chain/utils/fold.js'); import fold from 'stream-chain/utils/fold.js'; chain([ function () { for (let i = 0; i acc + item, 0) ]); // produces: 6"
     },
     {
-      "id": 270,
+      "id": 273,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/reduce.js`",
@@ -2175,7 +2199,7 @@
       "text": "reduce() is an alias for fold()."
     },
     {
-      "id": 271,
+      "id": 274,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/reduceStream.js`",
@@ -2183,7 +2207,7 @@
       "text": "reduceStream() is a stream version of reduce(). Unlike reduce(), it returns a Writable stream. The function supports two signatures: reduceStream(fn, initialValue) — this signature corresponds to reduce() above. reduceStream(options) — options is an object used to initialize Writable with the following custom options: objectMode is set to true by default. initial is an initial value of an accumulator. Default: 0. reducer is a function or an asynchronous function, which takes a current accumulator value and a current item and returns a new accumulator value. Default: (acc, value) => value. reducer is called in the context of the created stream. It takes two arguments: the current accumulator value and the current item. The returned stream is a writable stream. It has a special property accumulator which contains the current accumulator value. // const {reduceStream} = require('stream-chain/utils/reduceStream.js'); import reduceStream from 'stream-chain/utils/reduceStream.js'; const r = reduceStream((acc, x) => acc + x, 0); chain([ function () { for (let i = 0; i < 4; ++i) yield i; }, r ]); // when we are done console.log(r.accumulator); // 6"
     },
     {
-      "id": 272,
+      "id": 275,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/reduceWebStream.js`",
@@ -2191,7 +2215,7 @@
       "text": "reduceWebStream() is the Web Streams counterpart of reduceStream(). It returns a {writable, result, accumulator} triple: write into writable, await result for the final accumulator (resolves on clean close, rejects on abort or reducer error), or read the running value any time via the accumulator getter. It supports the same two signatures: reduceWebStream(fn, initialValue) — positional. reduceWebStream(options) — options is an object with: reducer — a function or asynchronous function (acc, value) => newAcc. Default: (acc, value) => value. initial — initial accumulator value. Default: 0. Explicit null, undefined, false, '', 0 are respected (presence-check semantics). strategy — optional Web Streams QueuingStrategy for the writable side. writableStrategy overrides it. reducer is called with this bound to the return object, mirroring reduceStream's this.accumulator access. // const {reduceWebStream} = require('stream-chain/utils/reduceWebStream.js'); import reduceWebStream from 'stream-chain/utils/reduceWebStream.js'; const r = reduceWebStream((acc, x) => acc + x, 0); // Pipe input through r.writable, then read the final accumulator: source.pipeTo(r.writable); console.log(await r.result); // sum of source values // Or poll the live accumulator during the run: console.log(r.accumulator);"
     },
     {
-      "id": 273,
+      "id": 276,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/scan.js`",
@@ -2199,7 +2223,7 @@
       "text": "scan(fn, initialValue) is a companion to fold(), but unlike fold(), on every incoming item it returns the current accumulator value. fn is called with two arguments: the accumulator and the current item. fn can be an asynchronous function. // const {scan} = require('stream-chain/utils/scan.js'); import scan from 'stream-chain/utils/scan.js'; chain([ function () { for (let i = 0; i acc + item, 0) // produces: 0, 1, 3, 6 ]);"
     },
     {
-      "id": 274,
+      "id": 277,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Adapting",
@@ -2207,7 +2231,7 @@
       "text": "Adapting"
     },
     {
-      "id": 275,
+      "id": 278,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/streamPuller.js`",
@@ -2215,7 +2239,7 @@
       "text": "makeStreamPuller(stream) wraps a Node Readable as a non-destructive async iterator. Built on Node's built-in stream.iterator({destroyOnReturn: false}) — preserves the original 'error' value (no AbortError wrapping), synthesizes Error('Premature close') if the source is destroyed without 'end', and breaks out of for await without destroying the source. Returns an AsyncIterableIterator exposing next(), return(), and Symbol.asyncIterator. See the dedicated makeStreamPuller() page. import makeStreamPuller from 'stream-chain/utils/streamPuller.js'; for await (const v of makeStreamPuller(readable)) { if (shouldStop(v)) break; // source remains usable }"
     },
     {
-      "id": 276,
+      "id": 279,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/webStreamPuller.js`",
@@ -2223,7 +2247,7 @@
       "text": "makeWebStreamPuller(stream) wraps a Web Streams ReadableStream as a non-destructive async iterator. Built on the native streamSymbol.asyncIterator plus a cancel(reason) extension — the iterator-protocol return() can't carry a cancel reason, so cancel-with-reason is a separate method. Returns a WebStreamPuller exposing next(), return(), cancel(reason?), and Symbol.asyncIterator. See the dedicated makeWebStreamPuller() page. import makeWebStreamPuller from 'stream-chain/utils/webStreamPuller.js'; const puller = makeWebStreamPuller(readable); for await (const v of puller) { / ... / } await puller.cancel(new Error('user aborted'));"
     },
     {
-      "id": 277,
+      "id": 280,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/readableFrom.js`",
@@ -2231,7 +2255,7 @@
       "text": "readableFrom(options) adapts an iterable/iterator to a Readable stream. options is an object used to initialize Readable with the following custom options: objectMode is set to true by default. iterable is an iterable/iterator, which will be a source of items. // const {readableFrom} = require('stream-chain/utils/readableFrom.js'); import readableFrom from 'stream-chain/utils/readableFrom.js'; chain([ readableFrom({iterable: [1, 2, 3]}), x => console.log(x) // 1, 2, 3 ]);"
     },
     {
-      "id": 278,
+      "id": 281,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/readableWebStreamFrom.js`",
@@ -2239,7 +2263,7 @@
       "text": "readableWebStreamFrom(options) is the Web Streams counterpart of readableFrom(). It adapts an iterable, iterator, or 0-ary function to a Web Streams ReadableStream. Argument forms: A plain iterable / async iterable / iterator (with Symbol.iterator or Symbol.asyncIterator). A function (sync or async) returning a value, a generator, an async generator, or a promise of any of those. An options object with the following custom field: iterable — the source (function or iterable; required). strategy — optional Web Streams QueuingStrategy for the readable side. Recognizes the chain protocol on the producer side: returned none / null / undefined is skipped, returned stop terminates the stream cleanly, returned many([...]) fans out, finalValue(v) is unwrapped to v. Per-item backpressure: the pump parks when desiredSize drops to 0 and resumes on pull(). // const {readableWebStreamFrom} = require('stream-chain/utils/readableWebStreamFrom.js'); import readableWebStreamFrom from 'stream-chain/utils/readableWebStreamFrom.js'; import chain from 'stream-chain/web'; const c = chain([x => x x]); readableWebStreamFrom([1, 2, 3]).pipeThrough(c).pipeTo(/ ... /); For the simple \"iterable → stream\" case, the platform's ReadableStream.from(iterable) is enough. Reach for readableWebStreamFrom when you need the function-source / promise-resolution / chain-protocol features that the standard built-in doesn't cover."
     },
     {
-      "id": 279,
+      "id": 282,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Stream helpers",
@@ -2247,7 +2271,7 @@
       "text": "Stream helpers"
     },
     {
-      "id": 280,
+      "id": 283,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/fixUtf8Stream.js`",
@@ -2255,7 +2279,7 @@
       "text": "fixUtf8Stream() is a function that emits valid UTF-8 strings from a stream of bytes by repartitioning chunks. It solves a simple problem: streams are not aware of any encodings and can read bytes breaking multi-byte characters. It is fine when we are dealing with ASCII, but will break international characters and symbols. Usually it goes in the pipeline before any other text processing. Note that included JSONL parsers already use it so it is not necessary to include it. See the jsonl module for more details. // const fixUtf8Stream = require('stream-chain/utils/fixUtf8Stream.js'); import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js'; chain([ fixUtf8Stream() // ... ]); The decoder picks itself: TextDecoder by default — works in every runtime (Node, Bun, Deno, browser). On Node, it asynchronously upgrades to node:stringdecoder ( 2–4× faster on byte chunks) without blocking module load. The upgrade is fire-and-forget: composing fixUtf8Stream() before it lands yields a TextDecoder-backed stage (still correct); composing after yields the faster one. For workloads where the Node fast path matters from the first call, the named export whenReady() returns a Promise that resolves once the upgrade has landed (or immediately on non-Node): import fixUtf8Stream, {whenReady} from 'stream-chain/utils/fixUtf8Stream.js'; await whenReady(); // optional -- only needed for the Node fast path on first call chain([fixUtf8Stream() / ... /]);"
     },
     {
-      "id": 281,
+      "id": 284,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/lines.js`",
@@ -2263,7 +2287,7 @@
       "text": "lines() is a function that emits lines from a stream of bytes line by line. // const {lines} = require('stream-chain/utils/lines.js'); import lines from 'stream-chain/utils/lines.js'; chain([ lines() // ... ]);"
     },
     {
-      "id": 282,
+      "id": 285,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/batch.js`",
@@ -2271,7 +2295,7 @@
       "text": "batch(size) is a function that emits batches of size items as arrays. The last batch may be smaller than size. // const {batch} = require('stream-chain/utils/batch.js'); import batch from 'stream-chain/utils/batch.js'; chain([ function () { for (let i = 0; i < 10; ++i) yield i; }, batch(3) // produces: [0, 1, 2], [3, 4, 5], [6, 7, 8], [9] ]);"
     },
     {
-      "id": 283,
+      "id": 286,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Driving gen pipelines",
@@ -2279,15 +2303,15 @@
       "text": "The substrate-free gen() and /core chain don't flush at end-of-input on their own — that's a job for the caller. pipe() plus drain() are the standard one-shot driver pair."
     },
     {
-      "id": 284,
+      "id": 287,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/pipe.js`",
       "anchor": "utilspipejs",
-      "text": "pipe(...stages) is a one-shot single-value driver for a gen pipeline. It returns an async generator function that, when called with a value, drives the value through the composed stages and then flushes the pipeline with none. Without that flush, sink stages whose flushable.final() does the closing work (e.g. asyncBlockWriter that must close its FileHandle) never run. The flush runs in a finally, so it fires even when the data pass short-circuits — a stage issues stop, a stage throws, or the consumer breaks the for await early — so a sink's final() always runs and its FileHandle is released. If both the data pass and the flush throw, the two are combined into an AggregateError (.errors in order: the data-pass error, then the flush error). // const {pipe} = require('stream-chain/utils/pipe.js'); import pipe from 'stream-chain/utils/pipe.js'; const c = pipe(parseFile(), r => r.value, stringerToFile('out.jsonl')); for await (const of c('in.jsonl')) { } // or: await drain(c('in.jsonl')); The returned function is single-shot per call: each invocation builds a fresh gen internally. Stateful stages (parsers, stringers, writers) should be rebuilt per pipe(...) invocation, not reused across them."
+      "text": "pipe(...stages) is a one-shot single-value driver for a gen pipeline. It returns an async generator function that, when called with a value, drives the value through the composed stages and then flushes the pipeline with none. Without that flush, sink stages whose flushable.final() does the closing work (e.g. asyncBlockWriter that must close its FileHandle) never run. The flush runs only after the data pass completes. If a stage throws, the error propagates and the flush is skipped — a failed pipeline is not finalized, and re-driving it would just re-run the work that threw. (Likewise a stop or an early for await break ends the pipeline without a flush.) Resource-owning source stages still release their handles regardless — a generator source gets it.return() (its finally) from the executor's abort path. A resource-owning sink that needs release on abort guards its own code with try/catch, or you do so in a catch/finally around the loop; the original exception always propagates intact. // const {pipe} = require('stream-chain/utils/pipe.js'); import pipe from 'stream-chain/utils/pipe.js'; const c = pipe(parseFile(), r => r.value, stringerToFile('out.jsonl')); for await (const of c('in.jsonl')) { } // or: await drain(c('in.jsonl')); The returned function is single-shot per call: each invocation builds a fresh gen internally. Stateful stages (parsers, stringers, writers) should be rebuilt per pipe(...) invocation, not reused across them."
     },
     {
-      "id": 285,
+      "id": 288,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/drain.js`",
@@ -2295,7 +2319,7 @@
       "text": "drain(asyncIter) awaits an async iterable and returns its last yielded value (or undefined if it yielded nothing). The standard way to run a pipe(...)(value) whose output you don't otherwise want: sink-terminated chains (e.g. ending in stringerToFile) yield nothing and resolve to undefined; single-final-value termini come through as the resolved value. // const {drain} = require('stream-chain/utils/drain.js'); import drain from 'stream-chain/utils/drain.js'; const total = await drain( pipe( parseFile(), fold((acc, r) => acc + r.value.amount, 0) )('in.jsonl') );"
     },
     {
-      "id": 286,
+      "id": 289,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "Block I/O (Node-only)",
@@ -2303,7 +2327,7 @@
       "text": "asyncBlockReader and asyncBlockWriter are the file-edge primitives behind jsonl/file/parser.js and jsonl/file/stringer.js. They are usable on their own to plug Node-only file I/O into a gen pipeline."
     },
     {
-      "id": 287,
+      "id": 290,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/asyncBlockReader.js`",
@@ -2311,15 +2335,15 @@
       "text": "asyncBlockReader([options]) returns a function (path) => AsyncGenerator — open the file at path, read fixed-size blocks via fileHandle.read(), decode them through StringDecoder('utf8') (which buffers multi-byte sequences split across blocks), and yield each decoded block. The handle is closed in finally, so it's released even if the consumer aborts mid-iteration or a read fails (if the close also fails, both errors surface as an AggregateError). options recognizes: readBlockSize (number, default: 65536) — block size in bytes. import asyncBlockReader from 'stream-chain/utils/asyncBlockReader.js'; import {gen} from 'stream-chain/core'; const c = gen(asyncBlockReader(), lines()); for await (const line of c('input.txt')) console.log(line);"
     },
     {
-      "id": 288,
+      "id": 291,
       "page": "utils",
       "title": "Node ↔ Web mapping",
       "heading": "`utils/asyncBlockWriter.js`",
       "anchor": "utilsasyncblockwriterjs",
-      "text": "asyncBlockWriter(path, [options]) returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to path via fileHandle.write(). The flushable's final() (signaled by none propagating through the pipe) writes any remaining tail and closes the handle — so the file is closed only via the explicit flush. Use pipe(...) so the flush runs after the data pass; pipe's finally runs it even on stop/throw, so the handle isn't leaked. The handle is released even if the final write itself fails (a write+close double-fault surfaces an AggregateError). options recognizes: writeBlockSize (number, default: 1 MB) — buffered block size in characters before issuing a fileHandle.write(). import asyncBlockWriter from 'stream-chain/utils/asyncBlockWriter.js'; import pipe from 'stream-chain/utils/pipe.js'; import drain from 'stream-chain/utils/drain.js'; const c = pipe(async function (xs) { for (const x of xs) yield x + '\\n'; }, asyncBlockWriter('out.txt')); await drain(c(['a', 'b', 'c']));"
+      "text": "asyncBlockWriter(path, [options]) returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to path via fileHandle.write(). The flushable's final() (signaled by none propagating through the pipe) writes any remaining tail and closes the handle — so the file is closed only via the explicit flush. Use pipe(...) so the flush runs after the data pass completes and the file is closed. On an aborted pipeline (a throw, stop, or early break) pipe does not flush; close the handle from your own catch/finally if you need it released on error. The handle is released even if the final write itself fails (a write+close double-fault surfaces an AggregateError). options recognizes: writeBlockSize (number, default: 1 MB) — buffered block size in characters before issuing a fileHandle.write(). import asyncBlockWriter from 'stream-chain/utils/asyncBlockWriter.js'; import pipe from 'stream-chain/utils/pipe.js'; import drain from 'stream-chain/utils/drain.js'; const c = pipe(async function (xs) { for (const x of xs) yield x + '\\n'; }, asyncBlockWriter('out.txt')); await drain(c(['a', 'b', 'c']));"
     },
     {
-      "id": 289,
+      "id": 292,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "`makeWebStreamPuller(stream)`",
@@ -2327,7 +2351,7 @@
       "text": "makeWebStreamPuller() wraps a Web Streams ReadableStream as a non-destructive async iterator with an explicit cancel(reason) extension. It's a thin wrapper over the native streamSymbol.asyncIterator — the wrapper adds cancel(reason) because the iterator-protocol return() can't carry a cancel reason cleanly (its argument is the iterator's completion value, not a cancel reason). The example of usage: import makeWebStreamPuller from 'stream-chain/utils/webStreamPuller.js'; // const {makeWebStreamPuller} = require('stream-chain/utils/webStreamPuller.js');"
     },
     {
-      "id": 290,
+      "id": 293,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "`makeWebStreamPuller(stream)`",
@@ -2335,7 +2359,7 @@
       "text": "The function accepts the following argument: stream — a Web Streams ReadableStream. A reader is acquired immediately, locking the stream. The function returns a WebStreamPuller — an async iterator with one extra method: next() — returns a Promise . Resolves with {value: chunk, done: false} while items are flowing, {value: undefined, done: true} once the stream closes. Rejects with the stream's error reason if the stream errors. return(value?) — releases the reader lock without canceling the underlying stream. Returns Promise . Automatically invoked by for await on break, throw, or early return. The source stream remains uncanceled. cancel(reason?) — releases the lock and cancels the underlying stream with reason (which the source's cancel algorithm receives). Returns Promise (whatever the stream's cancel resolves to). Idempotent — a second call resolves to undefined. Symbol.asyncIterator — returns this. Lets the puller be used in for await (const v of puller)."
     },
     {
-      "id": 291,
+      "id": 294,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "Why \"non-destructive\" matters",
@@ -2343,7 +2367,7 @@
       "text": "By default, breaking out of for await (const v of webReadable) calls iter.return() and triggers cancel on the underlying stream. For stream-merging / multi-pass use cases the consumer often wants to release the lock without telling the upstream \"I'm done forever\" — leaving the source available for another consumer downstream of the chain. The native streamSymbol.asyncIterator already provides this. makeWebStreamPuller is the no-typo-required form plus the cancel(reason) convenience."
     },
     {
-      "id": 292,
+      "id": 295,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "`cancel(reason)` vs `return()`",
@@ -2351,7 +2375,7 @@
       "text": "Two distinct intents: return() — \"I'm done iterating; release the lock; leave the source alive for someone else.\" The protocol-standard cleanup hook. Fired automatically by for await. cancel(reason) — \"I want the source to know consumers gave up; tell it to cancel with this reason.\" Not part of the iterator protocol — exposed as a separate method because return(value)'s argument is the completion value, not a cancel reason. Equivalent to calling iter.return() then stream.cancel(reason) manually."
     },
     {
-      "id": 293,
+      "id": 296,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "Examples",
@@ -2359,7 +2383,7 @@
       "text": "import makeWebStreamPuller from 'stream-chain/utils/webStreamPuller.js'; // for-await -- break releases the lock but doesn't cancel const puller = makeWebStreamPuller(readable); for await (const chunk of puller) { if (shouldStop(chunk)) break; process(chunk); } console.log(readable.locked); // false (lock released by return()) // readable is still in its pre-iteration state -- caller can do more with it // Explicit cancel with a reason const puller2 = makeWebStreamPuller(readable); await puller2.next(); await puller2.cancel(new Error('user aborted')); // underlying source's cancel callback received the Error"
     },
     {
-      "id": 294,
+      "id": 297,
       "page": "webStreamPuller",
       "title": "`makeWebStreamPuller(stream)`",
       "heading": "See also",

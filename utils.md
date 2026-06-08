@@ -398,7 +398,7 @@ The substrate-free [`gen()`](./gen) and [`/core`](./Migration-V3-to-V4#stream-ch
 
 `pipe(...stages)` is a one-shot single-value driver for a `gen` pipeline. It returns an async generator function that, when called with a value, drives the value through the composed stages **and then** flushes the pipeline with `none`. Without that flush, sink stages whose `flushable.final()` does the closing work (e.g. [`asyncBlockWriter`](#utilsasyncblockwriterjs) that must close its `FileHandle`) never run.
 
-The flush runs in a `finally`, so it fires even when the data pass short-circuits &mdash; a stage issues `stop`, a stage throws, or the consumer breaks the `for await` early &mdash; so a sink's `final()` always runs and its `FileHandle` is released. If both the data pass and the flush throw, the two are combined into an [`AggregateError`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/AggregateError) (`.errors` in order: the data-pass error, then the flush error).
+The flush runs **only after the data pass completes**. If a stage throws, the error propagates and the flush is skipped &mdash; a failed pipeline is not finalized, and re-driving it would just re-run the work that threw. (Likewise a `stop` or an early `for await` break ends the pipeline without a flush.) Resource-owning **source** stages still release their handles regardless &mdash; a generator source gets `it.return()` (its `finally`) from the executor's abort path. A resource-owning **sink** that needs release on abort guards its own code with `try`/`catch`, or you do so in a `catch`/`finally` around the loop; the original exception always propagates intact.
 
 ```js
 // const {pipe} = require('stream-chain/utils/pipe.js');
@@ -449,7 +449,7 @@ for await (const line of c('input.txt')) console.log(line);
 
 ## `utils/asyncBlockWriter.js`
 
-`asyncBlockWriter(path, [options])` returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to `path` via `fileHandle.write()`. The flushable's `final()` (signaled by `none` propagating through the pipe) writes any remaining tail and closes the handle &mdash; so the file is closed only via the explicit flush. Use [`pipe(...)`](#utilspipejs) so the flush runs after the data pass; `pipe`'s `finally` runs it even on `stop`/throw, so the handle isn't leaked. The handle is released even if the final write itself fails (a write+close double-fault surfaces an `AggregateError`).
+`asyncBlockWriter(path, [options])` returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to `path` via `fileHandle.write()`. The flushable's `final()` (signaled by `none` propagating through the pipe) writes any remaining tail and closes the handle &mdash; so the file is closed only via the explicit flush. Use [`pipe(...)`](#utilspipejs) so the flush runs after the data pass completes and the file is closed. On an aborted pipeline (a throw, `stop`, or early `break`) `pipe` does not flush; close the handle from your own `catch`/`finally` if you need it released on error. The handle is released even if the final write itself fails (a write+close double-fault surfaces an `AggregateError`).
 
 `options` recognizes:
 

@@ -5,6 +5,19 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.4 &mdash; 2026-06-07
+
+**Patch release.** Fixes a regression introduced in 4.2.3: a failed `pipe()` could throw a spurious `AggregateError` carrying the same error twice. No API changes.
+
+### Fixed
+
+- **A failed `pipe()` propagates the original error, not an `AggregateError`.** 4.2.3 ran `pipe()`'s end-of-input flush in a `finally`, so on a data-pass error it re-drove the pipeline to flush. A stateful flushable that throws _before_ consuming its buffer (e.g. stream-json's `jsonVerifier` on malformed input) then re-ran the same work over the same dirty buffer and threw a second, logically-identical error &mdash; which `pipe()` wrapped as `AggregateError([E, E])`, obscuring the real error and its `{message, line, pos, offset}` fields. `pipe()` now flushes **only after the data pass completes**: a throw propagates and the flush is skipped. An exception is not recoverable &mdash; a failed pipeline is not finalized.
+
+### Notes
+
+- **The flush no longer runs on `stop`, a throw, or an early `break`.** Finalizing a pipeline that didn't complete is wrong (it re-runs failed work and emits partial tails); the flush is reserved for clean completion. Resource-owning **source** stages still release inline (a generator source gets `it.return()` from the executor's abort path, unchanged since 4.2.2). A resource-owning **sink** that needs release on abort guards its own code with `try`/`catch`, or the caller does so in a `catch`/`finally` &mdash; the exception always propagates intact, never suppressed, so it stays actionable.
+- The genuine cleanup-double-fault `AggregateError` in `asyncBlockReader` / `asyncBlockWriter` / `exec` (an I/O op _and_ a separate `close()` both failing) is unchanged &mdash; those combine two genuinely distinct failures and never re-run the work that threw.
+
 ## 4.2.3 &mdash; 2026-06-07
 
 **Patch release.** Resource-cleanup fixes in the functional (`pipe` / `gen`) path and the `asyncBlock*` helpers, plus richer error reporting when cleanup itself fails. No API changes.
