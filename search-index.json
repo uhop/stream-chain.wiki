@@ -113,15 +113,15 @@
     {
       "id": 13,
       "page": "Home",
-      "title": "Search",
-      "heading": "Search",
-      "anchor": "",
-      "text": "This is the home of the 4.x version. Upgrading from 3.x? See the Migration guide. The home for 2.x is here. [![Node.js CI][node-ci-img]][node-ci-url] [![NPM version][npm-img]][npm-url] [npm-img]: https://img.shields.io/npm/v/stream-chain.svg [npm-url]: https://npmjs.org/package/stream-chain [node-ci-img]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg [node-ci-url]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml stream-chain builds object-processing pipelines from plain functions, generators, and existing streams — handling backpressure for you — on Node streams, Web streams, or neither. This page routes you to the right doc; for the 30-second pitch, see the README."
+      "title": "stream-chain",
+      "heading": "stream-chain",
+      "anchor": "stream-chain",
+      "text": "[![Node.js CI][node-ci-img]][node-ci-url] [![NPM version][npm-img]][npm-url] This is the home of the 4.x version. Upgrading from 3.x? See the Migration guide. The home for 2.x is here. [npm-img]: https://img.shields.io/npm/v/stream-chain.svg [npm-url]: https://npmjs.org/package/stream-chain [node-ci-img]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml/badge.svg [node-ci-url]: https://github.com/uhop/stream-chain/actions/workflows/tests.yml stream-chain builds object-processing pipelines from plain functions, generators, and existing streams — handling backpressure for you — on Node streams, Web streams, or neither. This page routes you to the right doc; for the 30-second pitch, see the README."
     },
     {
       "id": 14,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "Search",
       "anchor": "search",
       "text": "🔍 Search this wiki — ranked, deep-linked search via wiki-search; install the bookmarklet to search in place. Fallback: GitHub wiki search."
@@ -129,7 +129,7 @@
     {
       "id": 15,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "Start here",
       "anchor": "start-here",
       "text": "New to stream-chain? Read in this order, then dip into the reference sections below: Concepts — the model (one input → zero-to-many outputs), why streams, and how performance shaped the design. Intro by examples — those concepts as runnable pipelines; the quickest way to see how it feels. Performance — once it works, how to keep it fast and how to package reusable components."
@@ -137,7 +137,7 @@
     {
       "id": 16,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "API",
       "anchor": "api",
       "text": "chain()>) — the heart of the package (imported as stream-chain). Choose a substrate by import path: stream-chain / stream-chain/node — Node streams (default). stream-chain/web — native Web streams; browser-safe. stream-chain/core — substrate-free async iterables; the leanest option. Transducers — compose functions into one fused stage: gen() — async generator; the memory-flat default. fun() — function returning a batch; faster on sync pipelines, but holds outputs in memory (explicit import). Adapters — wrap a function as a standalone stream: asStream() — Node Duplex. asWebStream() — Web {readable, writable} pair. defs — the special values (none, stop, many, finalValue, flushable) and stream type guards."
@@ -145,7 +145,7 @@
     {
       "id": 17,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "I/O and utilities",
       "anchor": "io-and-utilities",
       "text": "JSONL — batteries-included object I/O: parser / stringer for both substrates, plus the fused parseFile / stringerToFile file-edge composites. utils — the helper catalog: slicing (take / skip / …), folding (fold / scan / reduceStream), stream adapters (readableFrom, …), line / UTF-8 / batch helpers, block file I/O, and the pipe / drain drivers. streamPuller / webStreamPuller — consume a Node Readable / Web ReadableStream as a non-destructive async iterator."
@@ -153,7 +153,7 @@
     {
       "id": 18,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "Tuning and internals",
       "anchor": "tuning-and-internals",
       "text": "For when it already works and you want more speed or more leverage: highWaterMark — tuning flow and backpressure. Benchmarks — how performance is measured, and how to run them. Typed streams — the TypeScript machinery behind pipeline I/O types."
@@ -161,7 +161,7 @@
     {
       "id": 19,
       "page": "Home",
-      "title": "Search",
+      "title": "stream-chain",
       "heading": "Reference",
       "anchor": "reference",
       "text": "Release notes — the changelog."

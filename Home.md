@@ -1,9 +1,9 @@
-<!-- markdownlint-disable first-line-heading -->
-
-**This is the home of the 4.x version.** Upgrading from 3.x? See the [Migration guide](./Migration-V3-to-V4). The home for 2.x is [here](V2-@-Home).
+# stream-chain
 
 [![Node.js CI][node-ci-img]][node-ci-url]
 [![NPM version][npm-img]][npm-url]
+
+**This is the home of the 4.x version.** Upgrading from 3.x? See the [Migration guide](./Migration-V3-to-V4). The home for 2.x is [here](V2-@-Home).
 
 [npm-img]: https://img.shields.io/npm/v/stream-chain.svg
 [npm-url]: https://npmjs.org/package/stream-chain
