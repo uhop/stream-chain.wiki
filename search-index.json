@@ -1356,7 +1356,7 @@
       "title": "chain(fns[, options])",
       "heading": "Grouped functions",
       "anchor": "grouped-functions",
-      "text": "Functions can be grouped directly or indirectly (see options.noGrouping above) using gen()>). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results. chain() can extract grouped functions and re-group them for efficiency. Users can create custom pipelines and do not pay the price of the grouping."
+      "text": "Functions can be grouped directly or indirectly (see options.noGrouping above) using gen(). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results. chain() can extract grouped functions and re-group them for efficiency. Users can create custom pipelines and do not pay the price of the grouping."
     },
     {
       "id": 169,
