@@ -53,7 +53,7 @@ A web stream object passed to the `/node` chain (the default) is adapted to a No
 
 ### Grouped functions
 
-Functions can be grouped directly or indirectly (see `options.noGrouping` above) using [gen()](<./gen()>). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results.
+Functions can be grouped directly or indirectly (see `options.noGrouping` above) using [gen()](./gen). This function produces an asynchronous generator function, which can consume values and produce multiple (or no) results.
 
 `chain()` can extract grouped functions and re-group them for efficiency. Users can create
 custom pipelines and do not pay the price of the grouping.
