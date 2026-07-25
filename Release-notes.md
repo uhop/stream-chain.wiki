@@ -659,8 +659,8 @@ Typings test count: 56 &rarr; 68 (`tests/test-typings-chain.mts` +
 ### Fleet conventions
 
 Tarball now includes `AGENTS.md` and `ARCHITECTURE.md` alongside the
-existing `llms.txt` / `llms-full.txt` per
-[[topics/tarball-ai-docs-convention]] &mdash; useful for AI tools in downstream
+existing `llms.txt` / `llms-full.txt` per the tarball AI-docs
+convention &mdash; useful for AI tools in downstream
 projects discovering the package via `npm install`.
 
 ### Dev deps

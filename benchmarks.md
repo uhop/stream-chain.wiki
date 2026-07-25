@@ -82,7 +82,7 @@ Fixture: 50k JSONL rows (~6 MB) generated to a per-process tmpdir at module load
 
 ### `bench/json-exec/`
 
-Subfolder holding the prototype + comparison harness for the sync-when-possible `exec` executor that became `src/exec.js` in 4.1.1. Includes a copy of `asStream` and `asWebStream` rewired to use a prototype `exec`, plus head-to-head benches against the real ones. See `bench/json-exec/RESULTS.md` for the numbers and the design background at [[projects/stream-chain/design/sync-when-possible-executor]] in the vault. Sub-files:
+Subfolder holding the prototype + comparison harness for the sync-when-possible `exec` executor that became `src/exec.js` in 4.1.1. Includes a copy of `asStream` and `asWebStream` rewired to use a prototype `exec`, plus head-to-head benches against the real ones. See `bench/json-exec/RESULTS.md` for the numbers and the design background in the vault. Sub-files:
 
 - `node.js` / `web.js` &mdash; Node-streams vs Web-streams paths with the prototype.
 - `node-src.js` / `node-async.js` / `core.js` / `core-fun.js` &mdash; source-shape and core-substrate variants.
