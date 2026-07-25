@@ -1044,7 +1044,7 @@
       "title": "Release notes",
       "heading": "Fleet conventions",
       "anchor": "fleet-conventions",
-      "text": "Tarball now includes AGENTS.md and ARCHITECTURE.md alongside the existing llms.txt / llms-full.txt per topics/tarball-ai-docs-convention — useful for AI tools in downstream projects discovering the package via npm install."
+      "text": "Tarball now includes AGENTS.md and ARCHITECTURE.md alongside the existing llms.txt / llms-full.txt per the tarball AI-docs convention — useful for AI tools in downstream projects discovering the package via npm install."
     },
     {
       "id": 130,
@@ -1308,7 +1308,7 @@
       "title": "Running benchmarks",
       "heading": "bench/json-exec/",
       "anchor": "benchjson-exec",
-      "text": "Subfolder holding the prototype + comparison harness for the sync-when-possible exec executor that became src/exec.js in 4.1.1. Includes a copy of asStream and asWebStream rewired to use a prototype exec, plus head-to-head benches against the real ones. See bench/json-exec/RESULTS.md for the numbers and the design background at projects/stream-chain/design/sync-when-possible-executor in the vault. Sub-files: node.js / web.js — Node-streams vs Web-streams paths with the prototype. node-src.js / node-async.js / core.js / core-fun.js — source-shape and core-substrate variants. asStream-exec.js / asStream-src.js / asWebStream-exec.js — bench-only copies of the substrate adapters running the prototype. exec.js — the prototype executor itself. gen-bridge.js / gen-via-exec.js — the push→pull bridge candidates that became the shipped gen(). nextmany-eager-vs-resumable.js — eager vs resumable nextMany allocation comparison (the bug behind the 4.1.1 O(n)→O(1) fix). push-ic.js — megamorphic-push inline-cache probe (confirmed no penalty for shared next with multiple consumer push fns). correctness/ — bounded-allocation regression gate (bounded-alloc.js)."
+      "text": "Subfolder holding the prototype + comparison harness for the sync-when-possible exec executor that became src/exec.js in 4.1.1. Includes a copy of asStream and asWebStream rewired to use a prototype exec, plus head-to-head benches against the real ones. See bench/json-exec/RESULTS.md for the numbers and the design background in the vault. Sub-files: node.js / web.js — Node-streams vs Web-streams paths with the prototype. node-src.js / node-async.js / core.js / core-fun.js — source-shape and core-substrate variants. asStream-exec.js / asStream-src.js / asWebStream-exec.js — bench-only copies of the substrate adapters running the prototype. exec.js — the prototype executor itself. gen-bridge.js / gen-via-exec.js — the push→pull bridge candidates that became the shipped gen(). nextmany-eager-vs-resumable.js — eager vs resumable nextMany allocation comparison (the bug behind the 4.1.1 O(n)→O(1) fix). push-ic.js — megamorphic-push inline-cache probe (confirmed no penalty for shared next with multiple consumer push fns). correctness/ — bounded-allocation regression gate (bounded-alloc.js)."
     },
     {
       "id": 163,
