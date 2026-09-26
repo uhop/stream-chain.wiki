@@ -331,6 +331,11 @@ Usually it goes in the pipeline before any other text processing. Note that incl
 JSONL parsers already use it so it is not necessary to include it. See the [jsonl](./jsonl)
 module for more details.
 
+A stream should carry either bytes or strings, not both. String chunks pass through
+unchanged, so a string that arrives while the decoder still holds part of a multi-byte
+character from an earlier byte chunk is emitted ahead of those bytes. Any other chunk type
+throws a `TypeError`.
+
 ```js
 // const fixUtf8Stream = require('stream-chain/utils/fixUtf8Stream.js');
 import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
