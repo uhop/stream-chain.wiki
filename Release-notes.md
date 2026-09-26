@@ -5,6 +5,22 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.2.6 &mdash; 2026-09-26
+
+**Patch release.** Three bug fixes. No API changes.
+
+### Fixed
+
+- **`fun()` keeps the outputs of overlapping calls apart.** A composed `fun()` pipeline held one output buffer for all its calls, so calling it again before an asynchronous call settled mixed the two calls' values, and one of them could fail with a `TypeError` or resolve to `null`. Each call now collects into its own buffer, the way [gen()](./gen) always did. Reported by [oss-security-shopify](https://github.com/oss-security-shopify); the report was handled as a bug, not a security advisory, since both calls come from the same application. Regression tests in `tests/core/test-fun-direct.js`.
+- **`lines()` handles a CRLF split across chunks.** When `\r` ended one chunk and `\n` started the next, the emitted line kept a trailing `\r`; the same text in one chunk did not. The JSONL parser was unaffected (`JSON.parse` ignores the whitespace). First direct tests for `lines()` in `tests/core/test-lines.js`.
+- **`asyncBlockWriter` refuses every call after a failed write.** After a failed block write, final write, or close, the next call used to reopen the file with `'w'`, truncating what had been written, and carry on without an error. Every later call now throws an `Error` whose `cause` is the original failure, and the file is kept as it was. New tests in `tests/node/test-asyncBlockWriter.js`.
+
+### Notes
+
+- **`fixUtf8Stream()`'s input contract is documented:** one stream carries either bytes or strings, not both. Its unused internal buffer was removed, with no change in behavior.
+- **The JSONL splitter was audited for rescanning on every chunk** and measured linear on Node and Bun, 1 to 16 MB in a single line; `bench/jsonl-long-line.js` stays as the regression meter.
+- Dev dependencies bumped (`@types/node`, `prettier`, `tape-six`).
+
 ## 4.2.5 &mdash; 2026-06-07
 
 **Patch release.** Plugs a file-descriptor leak in `asyncBlockWriter` on its own write failure. No API changes.
