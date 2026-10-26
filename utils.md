@@ -403,7 +403,7 @@ The substrate-free [`gen()`](./gen) and [`/core`](./Migration-V3-to-V4#stream-ch
 
 `pipe(...stages)` is a one-shot single-value driver for a `gen` pipeline. It returns an async generator function that, when called with a value, drives the value through the composed stages **and then** flushes the pipeline with `none`. Without that flush, sink stages whose `flushable.final()` does the closing work (e.g. [`asyncBlockWriter`](#utilsasyncblockwriterjs) that must close its `FileHandle`) never run.
 
-The flush runs **only after the data pass completes**. If a stage throws, the error propagates and the flush is skipped &mdash; a failed pipeline is not finalized, and re-driving it would just re-run the work that threw. (Likewise a `stop` or an early `for await` break ends the pipeline without a flush.) Resource-owning **source** stages still release their handles regardless &mdash; a generator source gets `it.return()` (its `finally`) from the executor's abort path. A resource-owning **sink** that needs release on abort guards its own code with `try`/`catch`, or you do so in a `catch`/`finally` around the loop; the original exception always propagates intact.
+The flush runs **only after the data pass completes**. If a stage throws, the error propagates and the flush is skipped &mdash; a failed pipeline is not finalized, and re-driving it would just re-run the work that threw. (Likewise a `stop` or an early `for await` break ends the pipeline without a flush.) A resource-owning **source** stage still releases its handle: a generator source gets `it.return()` (its `finally`) from the executor's abort path. A resource-owning **sink** is released by its caller: call its `close()` in a `finally` around the loop, as [`asyncBlockWriter`](#utilsasyncblockwriterjs) and [`stringerToFile`](./jsonl#jsonlfilestringerjs) provide. The original exception always propagates intact.
 
 ```js
 // const {pipe} = require('stream-chain/utils/pipe.js');
@@ -454,7 +454,7 @@ for await (const line of c('input.txt')) console.log(line);
 
 ## `utils/asyncBlockWriter.js`
 
-`asyncBlockWriter(path, [options])` returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to `path` via `fileHandle.write()`. The flushable's `final()` (signaled by `none` propagating through the pipe) writes any remaining tail and closes the handle &mdash; so the file is closed only via the explicit flush. Use [`pipe(...)`](#utilspipejs) so the flush runs after the data pass completes and the file is closed. On an aborted pipeline (a throw, `stop`, or early `break`) `pipe` does not flush; close the handle from your own `catch`/`finally` if you need it released on error. The handle is released even if a write itself fails &mdash; whether a data-pass block write or the final tail write (a write+close double-fault surfaces an `AggregateError`). After a failure the writer refuses every later call, the flush included, with an `Error` whose `cause` is the original failure: reopening the file would truncate what was already written.
+`asyncBlockWriter(path, [options])` returns a flushable function that accepts string fragments from upstream stages, accumulates them into an in-memory buffer, and writes whole blocks to `path` via `fileHandle.write()`. The flushable's `final()` (signaled by `none` propagating through the pipe) writes any remaining tail and closes the handle &mdash; so the file is closed only via the explicit flush. Use [`pipe(...)`](#utilspipejs) so the flush runs after the data pass completes and the file is closed. On an aborted pipeline (a throw, `stop`, or early `break`) `pipe` does not flush, and the handle stays open until you call the writer's `close()` (see below). The handle is released even if a write itself fails &mdash; whether a data-pass block write or the final tail write (a write+close double-fault surfaces an `AggregateError`). After a failure the writer refuses every later call, the flush included, with an `Error` whose `cause` is the original failure: reopening the file would truncate what was already written.
 
 `options` recognizes:
 
@@ -469,4 +469,15 @@ const c = pipe(async function* (xs) {
   for (const x of xs) yield x + '\n';
 }, asyncBlockWriter('out.txt'));
 await drain(c(['a', 'b', 'c']));
+```
+
+The returned function has a `close()` method for a pipeline that may end without the flush. It releases the handle without writing the buffered tail, after a write in progress completes, and returns a promise. It can be called more than once, and it does nothing after a clean flush. After `close()` the writer refuses every later call.
+
+```js
+const writer = asyncBlockWriter('out.txt');
+try {
+  await drain(pipe(source, writer)(input));
+} finally {
+  await writer.close();
+}
 ```

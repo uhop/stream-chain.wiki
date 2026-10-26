@@ -345,9 +345,20 @@ const c = pipe(parseFile(), r => r.value, stringerToFile('output.jsonl'));
 await drain(c('input.jsonl'));
 ```
 
+If the pipeline can end without the flush (another stage throws, a `stop`, an early `break`), the file handle stays open. The returned function has a `close()` method that releases it without writing the buffered tail; call it in a `finally`. It does nothing after a clean flush.
+
+```js
+const sink = stringerToFile('output.jsonl');
+try {
+  await drain(pipe(parseFile(), r => r.value, sink)('input.jsonl'));
+} finally {
+  await sink.close();
+}
+```
+
 ## Supporting helpers
 
 - [`asyncBlockReader`](./utils#utilsasyncblockreaderjs) &mdash; `(options) => (path) async-yields UTF-8 string blocks` via `fs/promises.open` + `StringDecoder`.
-- [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs) &mdash; `(path, options)` flushable that buffers string fragments into fixed-size blocks via `fileHandle.write` and closes the handle on flush.
+- [`asyncBlockWriter`](./utils#utilsasyncblockwriterjs) &mdash; `(path, options)` flushable that buffers string fragments into fixed-size blocks via `fileHandle.write` and closes the handle on flush; its `close()` releases the handle when the pipeline ends without a flush.
 - [`pipe`](./utils#utilspipejs) &mdash; one-shot single-value driver that runs the chain on a value and then flushes with `none`.
 - [`drain`](./utils#utilsdrainjs) &mdash; awaits an async iterable and returns its last yielded value (typically `undefined` for sink-terminated chains).

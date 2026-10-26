@@ -43,6 +43,8 @@ pipeline.on('error', error => console.error(error));
 dataSource.pipe(pipeline);
 ```
 
+Destroying the instance before both of its sides finish destroys all its internal streams. That happens when `stream.pipeline()` tears it down after a failure elsewhere, or when a `for await` loop over it ends early with `break`. A generator stage is stopped, and its `finally` runs. A clean end leaves the internal streams to finish on their own.
+
 ## Notes on how different `fns` values are handled
 
 ### Streams
