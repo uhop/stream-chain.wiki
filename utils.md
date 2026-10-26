@@ -336,6 +336,12 @@ unchanged, so a string that arrives while the decoder still holds part of a mult
 character from an earlier byte chunk is emitted ahead of those bytes. Any other chunk type
 throws a `TypeError`.
 
+A byte-order mark (U+FEFF) at the start of the stream is dropped, as `TextDecoder` drops it
+when it decodes bytes. A stream of strings is treated the same way, because Node's own text
+APIs (`fs.readFile(path, 'utf8')`, `Buffer#toString()`) keep the mark. A U+FEFF later in the
+stream is kept. The result is the same on every runtime. To keep the leading mark, pass
+`{ignoreBOM: true}`, the option `TextDecoder` uses for the same purpose.
+
 ```js
 // const fixUtf8Stream = require('stream-chain/utils/fixUtf8Stream.js');
 import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
@@ -348,8 +354,8 @@ chain([
 
 The decoder picks itself: `TextDecoder` by default &mdash; works in every runtime
 (Node, Bun, Deno, browser). On Node, it asynchronously upgrades to
-`node:string_decoder` (&asymp;2&ndash;4&times; faster on byte chunks) without blocking module
-load. The upgrade is fire-and-forget: composing `fixUtf8Stream()` before it
+`node:string_decoder` (2&ndash;7&times; faster on byte chunks on Node 24 and 26) without blocking
+module load. The upgrade is fire-and-forget: composing `fixUtf8Stream()` before it
 lands yields a `TextDecoder`-backed stage (still correct); composing after
 yields the faster one.
 
@@ -438,11 +444,12 @@ const total = await drain(
 
 ## `utils/asyncBlockReader.js`
 
-`asyncBlockReader([options])` returns a function `(path) => AsyncGenerator<string>` &mdash; open the file at `path`, read fixed-size blocks via `fileHandle.read()`, decode them through `StringDecoder('utf8')` (which buffers multi-byte sequences split across blocks), and yield each decoded block. The handle is closed in `finally`, so it's released even if the consumer aborts mid-iteration or a read fails (if the close also fails, both errors surface as an `AggregateError`).
+`asyncBlockReader([options])` returns a function `(path) => AsyncGenerator<string>` &mdash; open the file at `path`, read fixed-size blocks via `fileHandle.read()`, decode them through `StringDecoder('utf8')` (which buffers multi-byte sequences split across blocks), and yield each decoded block. The handle is closed in `finally`, so it's released even if the consumer aborts mid-iteration or a read fails (if the close also fails, both errors surface as an `AggregateError`). A byte-order mark (U+FEFF) at the start of the file is dropped; a U+FEFF later in the file is kept.
 
 `options` recognizes:
 
 - `readBlockSize` (number, default: 65536) &mdash; block size in bytes.
+- `ignoreBOM` (boolean, default: `false`) &mdash; keep a byte-order mark at the start of the file.
 
 ```js
 import asyncBlockReader from 'stream-chain/utils/asyncBlockReader.js';

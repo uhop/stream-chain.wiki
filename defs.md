@@ -106,6 +106,10 @@ how you consume the pipeline:
   `for await` in `try`/`catch` to release external resources and to tell an early
   stop from a natural end.
 
+Either way a stopped generator stage is closed, so its `finally` runs. If that cleanup
+throws, its error is what surfaces, in place of the `Stop`: the stop itself was a clean
+end, and the cleanup failure is the only real error.
+
 `stop` is interpreted only by stream-chain's own function executor (chain
 functions, `gen()` / `fun()` blocks, generators, and functions wrapped by the
 adapters). A foreign `Transform` does not run through it, so it does not interpret

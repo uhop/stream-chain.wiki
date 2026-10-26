@@ -44,6 +44,7 @@ Empty lines are dropped silently.
   - `errorIndicator: null` &mdash; emit `{key: N, value: null}` for the failed line (counter bumps).
   - `errorIndicator: (error, input, reviver) => unknown` &mdash; the return value replaces the line. Returning `undefined` drops it.
 - When both `errorIndicator` and `ignoreErrors` are set, `errorIndicator` wins.
+- `ignoreBOM` (boolean, default: `false`) &mdash; keep a byte-order mark (U+FEFF) at the start of the input. By default it is dropped, as [fixUtf8Stream()](./utils#utilsfixutf8streamjs) describes, whether the input arrives as bytes or strings.
 
 The returned function is constructed with [gen()](./gen).
 
@@ -91,7 +92,7 @@ an optional `options` object as an argument and returns a stream that parses
 
 `options` is an object used by [asStream()](./asStream). It defaults `writableObjectMode`
 to `false` and `readableObjectMode` to `true`. Additionally it forwards the parser-specific
-options (`reviver`, `ignoreErrors`, `errorIndicator`) &mdash; see [`jsonl/parser.js`](#jsonlparserjs)
+options (`reviver`, `ignoreErrors`, `errorIndicator`, `ignoreBOM`) &mdash; see [`jsonl/parser.js`](#jsonlparserjs)
 for their semantics.
 
 Effectively, it is `parser()` wrapped with `asStream()` with the proper default for stream object modes.
@@ -127,6 +128,7 @@ This module defines the parser as a Web Streams duplex pair: `parserWebStream([o
 - `reviver` &mdash; optional `JSON.parse` reviver function.
 - `ignoreErrors` (boolean) &mdash; if truthy, lines that fail to parse are dropped silently (counter still bumps).
 - `errorIndicator` &mdash; value or function used to substitute for failed lines instead of throwing; see [`jsonl/parser.js`](#jsonlparserjs) for the precise semantics.
+- `ignoreBOM` (boolean) &mdash; keep a byte-order mark at the start of the input; see [`jsonl/parser.js`](#jsonlparserjs).
 - `strategy` / `readableStrategy` / `writableStrategy` &mdash; Web Streams `QueuingStrategy` options.
 
 Returns `{readable, writable}` where each emitted record is `{key, value}`: `key` is the zero-based line index in the input, `value` is the parsed object.
@@ -294,12 +296,13 @@ These are Node-only &mdash; they import `node:fs/promises` and `node:string_deco
 
 ## `jsonl/file/parser.js`
 
-`parseFile([options])` returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally it composes the [`asyncBlockReader`](#asyncblockreader) async generator with the standard [JSONL parser](#jsonlparserjs).
+`parseFile([options])` returns a `gen()` pipeline shaped as `(path) => AsyncGenerator<{key, value}>`. Internally it composes the [`asyncBlockReader`](#asyncblockreader) async generator with `lines()` and the raw `jsonlParser()`. The reader already decodes the bytes, so the parser's `fixUtf8Stream()` front is left out.
 
 `options` recognizes:
 
 - `readBlockSize` (number, default: 65536) &mdash; block size in bytes for `fileHandle.read()`.
-- All parser options (`reviver`, `ignoreErrors`, `errorIndicator`) &mdash; forwarded to the underlying [`parser()`](#jsonlparserjs).
+- `ignoreBOM` (boolean, default: `false`) &mdash; keep a byte-order mark at the start of the file.
+- All parser options (`reviver`, `ignoreErrors`, `errorIndicator`) &mdash; forwarded to the underlying [`jsonlParser()`](#jsonlparserjs).
 
 Drive the pipeline with [`pipe(...)`](./utils#utilspipejs) so the parser's flushable runs its end-of-input flush (otherwise the last line of a file without a trailing newline is held in the line buffer and never emitted), then iterate or [`drain(...)`](./utils#utilsdrainjs):
 
