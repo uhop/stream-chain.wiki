@@ -116,7 +116,8 @@ A stop is a clean end for the stages after the one that stopped: their
 and the stages before it are not flushed. Stream pipelines do that flush themselves
 before they end. With [gen()](./gen) and [fun()](./fun), the flush you call with `none`
 covers only those stages, and [pipe()](./utils#utilspipejs) calls it for you before it
-lets the `Stop` through.
+lets the `Stop` through. A stop during the flush itself works the same way: the stages
+after the one that stopped are still flushed.
 
 `stop` is interpreted only by stream-chain's own function executor (chain
 functions, `gen()` / `fun()` blocks, generators, and functions wrapped by the
@@ -608,7 +609,8 @@ Node guards live in `defs.js` (not `node:stream`-importing code) so they can be 
 
 Used to terminate the processing of a value by a pipeline. It can be thrown by any function in the pipeline.
 
-Usually returning the `stop` value is more convenient than throwing it.
+Usually returning the `stop` value is more convenient than throwing it. Both have the
+same effect: the stages after the one that stopped are flushed.
 
 ```js
 // import chain, {Stop} from 'stream-chain';
