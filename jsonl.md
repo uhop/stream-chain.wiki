@@ -348,7 +348,7 @@ const c = pipe(parseFile(), r => r.value, stringerToFile('output.jsonl'));
 await drain(c('input.jsonl'));
 ```
 
-If the pipeline ends without the flush (another stage throws, a `stop`, an early `break`), the pipeline closes the file without writing the buffered tail. The returned function also has a `close()` method that does the same; it does nothing after a clean flush. Call it yourself when you drive the sink some other way, or when something outside the pipeline can fail while it is suspended:
+If the pipeline ends without the flush (another stage throws, an early `break`), the pipeline closes the file without writing the buffered tail. A `stop` before the sink is a clean end: the sink is flushed, so the lines it buffered reach the file. The returned function also has a `close()` method that does the same; it does nothing after a clean flush. Call it yourself when you drive the sink some other way, or when something outside the pipeline can fail while it is suspended:
 
 ```js
 const sink = stringerToFile('output.jsonl');

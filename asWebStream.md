@@ -26,7 +26,7 @@ The function returns `{readable: ReadableStream, writable: WritableStream}` &mda
 `fn` can use any special values defined in [defs](./defs) (and re-exported in [chain()](<./chain()>)):
 
 - `none`, `null`, `undefined` &mdash; no value is produced. `asWebStream()` treats `null`/`undefined` as `none` for consistency with `asStream()`.
-- `stop`, `Stop` &mdash; terminates the stream (closes the readable side cleanly).
+- `stop`, `Stop` &mdash; terminates the stream: the stages after the one that stopped are flushed, then the readable side closes cleanly (see [defs](./defs#stop)).
 - `many()` &mdash; multiple (or none) values are produced.
 - `finalValue()` &mdash; its payload is emitted; downstream functions in a chain are skipped.
 

@@ -28,7 +28,7 @@ The function returns a `Duplex` stream, which wraps the `fn`.
 `fn` can use any special values defined in [defs](./defs) (and re-exported in [chain()](<./chain()>)):
 
 - `none`, `null`, `undefined` &mdash; no value is produced. Node.js streams reserve `null`/`undefined` for end-of-stream signaling, so they are treated as `none`.
-- `stop`, `Stop` &mdash; terminates the stream.
+- `stop`, `Stop` &mdash; terminates the stream, after flushing the stages after the one that stopped (see [defs](./defs#stop)).
 - `many()` &mdash; multiple (or none) values are produced.
 - `finalValue()` &mdash; its payload is treated as a regular value.
   - Native streams do not support this feature.

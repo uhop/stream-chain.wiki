@@ -110,6 +110,14 @@ Either way a stopped generator stage is closed, so its `finally` runs. If that c
 throws, its error is what surfaces, in place of the `Stop`: the stop itself was a clean
 end, and the cleanup failure is the only real error.
 
+A stop is a clean end for the stages after the one that stopped: their
+[flushable](#flushable-functions) stages are still flushed, so a sink after the stop
+(a file writer, a batcher) writes or emits what it buffered. The stage that stopped
+and the stages before it are not flushed. Stream pipelines do that flush themselves
+before they end. With [gen()](./gen) and [fun()](./fun), the flush you call with `none`
+covers only those stages, and [pipe()](./utils#utilspipejs) calls it for you before it
+lets the `Stop` through.
+
 `stop` is interpreted only by stream-chain's own function executor (chain
 functions, `gen()` / `fun()` blocks, generators, and functions wrapped by the
 adapters). A foreign `Transform` does not run through it, so it does not interpret
@@ -433,7 +441,7 @@ This function marks a function as being flushable. Its arguments are:
 
 - `fn` is the function to be marked as flushable.
 - `final` is an optional function that will be called when the end of the stream is reached with no arguments. Otherwise, `fn` will be called with a single argument `none` (see above). Defaults to `null`.
-- `abort` is an optional function that releases the stage's resources (a file handle, a connection) when the pipeline ends abnormally: an error in another stage, a `stop`, an early `break`, or a destroyed or cancelled stream. Defaults to `null`.
+- `abort` is an optional function that releases the stage's resources (a file handle, a connection) when the pipeline ends abnormally: an error in another stage, an early `break`, a destroyed or cancelled stream, or a `stop` by this stage or a later one (the stages after the one that stopped are flushed instead). Defaults to `null`.
 
 It returns the augmented/modified function.
 
