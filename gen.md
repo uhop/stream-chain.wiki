@@ -45,3 +45,25 @@ for await (const i of chain(3)) {
   console.log(i); // 0, 1, 4
 }
 ```
+
+## Ending a pipeline
+
+`gen()` doesn't flush on its own. When the input is over, call the generator function with `none`: every [flushable](./defs#flushable-functions) stage runs its `final`, and what it returns goes through the stages after it.
+
+```js
+import gen from 'stream-chain/gen.js';
+import batch from 'stream-chain/utils/batch.js';
+import {none} from 'stream-chain/defs.js';
+
+const pipeline = gen(x => x * 2, batch(3));
+for (const x of [1, 2, 3, 4]) {
+  for await (const group of pipeline(x)) console.log(group); // [2, 4, 6]
+}
+for await (const group of pipeline(none)) console.log(group); // [8]
+```
+
+[pipe()](./utils#utilspipejs) does both for one value: it drives the value through, then flushes.
+
+A [stop](./defs#stop) ends the data pass: the `Stop` exception reaches your loop. The stage that stopped and the stages before it are released right away, and the flush you call afterwards covers only the stages after it.
+
+When the pipeline ends any other way &mdash; a stage throws, or you `break` out of the loop &mdash; `gen()` releases its stages instead of flushing them. A generator stage is closed, so its `finally` runs. A flushable stage gets its `abort` (see [flushable()](./defs#flushablefn-final--null-abort--null)), unless its `final` has already completed.
