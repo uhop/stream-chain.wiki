@@ -632,3 +632,29 @@ chain([
 ]);
 // a stream produces numbers from 0 to 1000 inclusively
 ```
+
+## `stopErrorSymbol`
+
+Used internally to mark `Stop.prototype`. [isStop()](#isstoperror) checks it.
+
+## `isStop(error)`
+
+`isStop(error)` is a companion to `Stop`. It checks if a value is a `Stop`, returning a standard truthy/falsy result. It checks the mark every `Stop` carries, not the class, so a `Stop` thrown by another installed copy of stream-chain counts too, while `instanceof Stop` recognizes only the class of the copy it was imported from. stream-chain's own pipelines recognize a stop this way.
+
+```js
+// import {gen, stop, isStop} from 'stream-chain';
+// const {gen, stop, isStop} = require('stream-chain');
+
+import gen from 'stream-chain/gen.js';
+import {stop, isStop} from 'stream-chain/defs.js';
+
+const g = gen(x => (x > 2 ? stop : x));
+try {
+  for (const x of [1, 2, 3, 4]) {
+    for await (const value of g(x)) console.log(value);
+  }
+} catch (error) {
+  if (!isStop(error)) throw error;
+  // the pipeline stopped at 3
+}
+```
