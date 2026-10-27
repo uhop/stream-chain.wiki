@@ -1564,7 +1564,7 @@
       "title": "Special values in generators",
       "heading": "Special values in generators",
       "anchor": "",
-      "text": "defs is a module, which defines all special constants and convenience methods used in chain()>). Its properties are mixed in or otherwise duplicated and re-exported in other modules like chain(). The example of usage: import {none} from 'stream-chain/defs.js'; // const {none} = require('stream-chain/defs.js');"
+      "text": "defs is a module, which defines all special constants and convenience methods used in chain()>). Its properties are mixed in or otherwise duplicated and re-exported in other modules like chain(). Every special value and marker is a well-known symbol, Symbol.for('object-stream. '). A library can produce or recognize them by defining the same symbol, following the rules on this page, without depending on stream-chain just to import it. The example of usage: import {none} from 'stream-chain/defs.js'; // const {none} = require('stream-chain/defs.js');"
     },
     {
       "id": 195,
@@ -1844,7 +1844,7 @@
       "title": "Special values in generators",
       "heading": "stopErrorSymbol",
       "anchor": "stoperrorsymbol",
-      "text": "Used internally to mark Stop.prototype. isStop() checks it."
+      "text": "Marks Stop.prototype. isStop() checks it. The definition: const stopErrorSymbol = Symbol.for('object-stream.stopError'); A library that marks its own error class with this symbol throws a Stop that stream-chain recognizes, without depending on stream-chain: class Stop extends Error {} Stop.prototype[Symbol.for('object-stream.stopError')] = 1;"
     },
     {
       "id": 230,
@@ -1852,7 +1852,7 @@
       "title": "Special values in generators",
       "heading": "isStop(error)",
       "anchor": "isstoperror",
-      "text": "isStop(error) is a companion to Stop. It checks if a value is a Stop, returning a standard truthy/falsy result. It checks the mark every Stop carries, not the class, so a Stop thrown by another installed copy of stream-chain counts too, while instanceof Stop recognizes only the class of the copy it was imported from. stream-chain's own pipelines recognize a stop this way. // import {gen, stop, isStop} from 'stream-chain'; // const {gen, stop, isStop} = require('stream-chain'); import gen from 'stream-chain/gen.js'; import {stop, isStop} from 'stream-chain/defs.js'; const g = gen(x => (x > 2 ? stop : x)); try { for (const x of [1, 2, 3, 4]) { for await (const value of g(x)) console.log(value); } } catch (error) { if (!isStop(error)) throw error; // the pipeline stopped at 3 }"
+      "text": "isStop(error) is a companion to Stop. It checks if a value is a Stop, returning a standard truthy/falsy result. It checks the mark every Stop carries, not the class, so a Stop from a library that marks its own class (see stopErrorSymbol) counts too, while instanceof Stop recognizes only stream-chain's class. stream-chain's own pipelines recognize a stop this way. // import {gen, stop, isStop} from 'stream-chain'; // const {gen, stop, isStop} = require('stream-chain'); import gen from 'stream-chain/gen.js'; import {stop, isStop} from 'stream-chain/defs.js'; const g = gen(x => (x > 2 ? stop : x)); try { for (const x of [1, 2, 3, 4]) { for await (const value of g(x)) console.log(value); } } catch (error) { if (!isStop(error)) throw error; // the pipeline stopped at 3 }"
     },
     {
       "id": 231,

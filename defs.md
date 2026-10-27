@@ -6,6 +6,10 @@ used in [chain()](<./chain()>).
 Its properties are mixed in or otherwise duplicated and re-exported in other modules
 like `chain()`.
 
+Every special value and marker is a well-known symbol, `Symbol.for('object-stream.<name>')`.
+A library can produce or recognize them by defining the same symbol, following the rules
+on this page, without depending on stream-chain just to import it.
+
 The example of usage:
 
 ```js
@@ -635,11 +639,22 @@ chain([
 
 ## `stopErrorSymbol`
 
-Used internally to mark `Stop.prototype`. [isStop()](#isstoperror) checks it.
+Marks `Stop.prototype`. [isStop()](#isstoperror) checks it. The definition:
+
+```js
+const stopErrorSymbol = Symbol.for('object-stream.stopError');
+```
+
+A library that marks its own error class with this symbol throws a `Stop` that stream-chain recognizes, without depending on stream-chain:
+
+```js
+class Stop extends Error {}
+Stop.prototype[Symbol.for('object-stream.stopError')] = 1;
+```
 
 ## `isStop(error)`
 
-`isStop(error)` is a companion to `Stop`. It checks if a value is a `Stop`, returning a standard truthy/falsy result. It checks the mark every `Stop` carries, not the class, so a `Stop` thrown by another installed copy of stream-chain counts too, while `instanceof Stop` recognizes only the class of the copy it was imported from. stream-chain's own pipelines recognize a stop this way.
+`isStop(error)` is a companion to `Stop`. It checks if a value is a `Stop`, returning a standard truthy/falsy result. It checks the mark every `Stop` carries, not the class, so a `Stop` from a library that marks its own class (see [stopErrorSymbol](#stoperrorsymbol)) counts too, while `instanceof Stop` recognizes only stream-chain's class. stream-chain's own pipelines recognize a stop this way.
 
 ```js
 // import {gen, stop, isStop} from 'stream-chain';
