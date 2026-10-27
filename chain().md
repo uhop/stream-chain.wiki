@@ -82,6 +82,28 @@ will be stopped. It is usually used to terminate potentially infinite loops.
 **Important:** `chain.stop` works only within function chain segments created by [gen()](./gen) or
 [fun()](./fun). The native streams do not support this feature treating it as `chain.none`.
 
+After a stop, the chain's output ends at once, even if its input is still flowing: the chain reads the rest of its input and drops it, so a stop on an endless source still ends the output. Node's `pipeline()` from `stream/promises` reports this as an abort when its last step is an async generator function: the generator returns when the output ends, `pipeline()` destroys the chain while its input is still flowing, and the promise rejects with an `AbortError` after the values before the stop were delivered. This is Node's behavior: a plain `Transform` that ends its output early fails the same way. A `Writable` destination, the callback form of `pipeline()`, or a `for await` loop over the chain ends cleanly:
+
+```js
+import {createReadStream} from 'node:fs';
+import {Writable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import chain from 'stream-chain';
+import take from 'stream-chain/utils/take.js';
+
+await pipeline(
+  createReadStream('input.txt'),
+  chain([take(10, chain.stop)]),
+  new Writable({
+    objectMode: true,
+    write(chunk, _, callback) {
+      console.log(chunk.length);
+      callback();
+    }
+  })
+);
+```
+
 #### Returned value: `Promise`
 
 Asynchronous functions can return a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) or "thenable" (an object with a property `then()`). The processing will be delayed until the promise resolves or fails.
