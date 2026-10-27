@@ -5,6 +5,36 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.3.0 &mdash; 2026-10-26
+
+**Minor release.** Pipelines release their resources when they end early, a `stop` flushes the stages after it the same way everywhere, and a leading byte-order mark is dropped. New API: a flushable `abort`, `close()` on the file sinks, and an `ignoreBOM` option.
+
+### Added
+
+- **`flushable(write, final, abort)`.** The optional third function releases a stage's resources when the pipeline ends abnormally: an error in another stage, an early `break`, a destroyed or cancelled stream, or a `stop` by this stage or a later one. It is stored under `abortSymbol`, also available as `chain.abortSymbol`. [gen()](./gen), [pipe()](./utils#utilspipejs), [asStream()](./asStream), and [asWebStream()](./asWebStream) call it at most once, and never after the stage's own `final` completed. See [flushable()](./defs#flushablefn-final--null-abort--null).
+- **`close()` on [asyncBlockWriter()](./utils#utilsasyncblockwriterjs) and [stringerToFile()](./jsonl#jsonlfilestringerjs).** It releases the file handle and drops the buffered tail. It is also the writer's `abort`, so a pipeline closes the file when it ends early; call it yourself when you drive the writer some other way.
+- **`ignoreBOM`.** [fixUtf8Stream()](./utils#utilsfixutf8streamjs), the JSONL parsers, `parseFile()`, and `asyncBlockReader()` take `ignoreBOM: true` to keep a leading byte-order mark.
+
+### Changed
+
+- **A `stop` flushes the stages after the stopper, on every owner.** Before, `asStream()` and the Node [chain()](<./chain()>) flushed every stage after a `stop`, the stages before the stopper included, while `asWebStream()`, the web `chain()`, and `pipe()` flushed none, so a sink after the stopper (a `stringerToFile()`, a `batch()`) lost what it buffered. Now the stages after the stopper are flushed, and the stopper and the stages before it are released through their `abort`. On the Node owners, the stages before the stopper are no longer flushed. With `gen()` and `fun()`, the flush you call with `none` covers only the stages after the stopper. See [defs](./defs#stop).
+- **A `Stop` lands at the right stage.** A thrown `Stop` works the same as a returned `stop`, a `Stop` that leaves a `pipe()` used as a stage stops at that stage, and a stop during the flush ends the stopper's output while the flush goes on with the stages after it.
+- **`pipe()` flushes before it releases.** After a `stop`, it flushes the stages after the stopper, then releases the stopper and the stages before it, as the stream owners do, so a failing release never costs the flushed output.
+
+### Fixed
+
+- **Teardown releases generator stages.** When an `asStream()` or `asWebStream()` stage is destroyed, cancelled, or aborted, a generator stage suspended at a `yield` is closed, so its `finally` runs; a generator whose values all get dropped is stopped before its next yield. Contributed by [mkantautas](https://github.com/mkantautas).
+- **The Node `chain()` destroys its inner streams** when it is destroyed before both of its sides finish, as `stream.pipeline()` does, without passing the error down.
+- **A leading BOM is dropped.** `fixUtf8Stream()` and `asyncBlockReader()` drop a U+FEFF that starts the input, bytes or strings, on Node, Bun, Deno, and browsers, and keep a later one. stream-json's parsers, which start with `fixUtf8Stream()`, accept a BOM-prefixed document again once they take this release. Reported by [nemphys](https://github.com/nemphys).
+- **A `stop` with a failing cleanup surfaces the cleanup error alone,** in place of an `AggregateError` that held the internal `Stop`.
+
+### Notes
+
+- Each flushable stage gets its `final` or its `abort`, once, never both: an owner records which stages finished, so no stage is aborted twice or after its own `final` completed.
+- stream-json's test suite (762 tests on Node, Bun, and Deno, plus its type checks) passes against this release.
+- Deno's `TextDecoder` drops a U+FEFF that starts a later `decode()` call in streaming mode ([denoland/deno#37090](https://github.com/denoland/deno/issues/37090)), so the leading-BOM rule is applied by hand on every runtime.
+- Dev dependencies bumped (`@types/node`, `nano-benchmark`, `prettier`).
+
 ## 4.2.6 &mdash; 2026-09-26
 
 **Patch release.** Three bug fixes. No API changes.
