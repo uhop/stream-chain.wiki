@@ -116,7 +116,7 @@ A stop is a clean end for the stages after the one that stopped: their
 and the stages before it are not flushed. Stream pipelines do that flush themselves
 before they end. With [gen()](./gen) and [fun()](./fun), the flush you call with `none`
 covers only those stages, and [pipe()](./utils#utilspipejs) calls it for you before it
-lets the `Stop` through. Like stream pipelines, `pipe()` flushes before it releases the
+lets the `Stop` through ([drain()](./utils#utilsdrainjs) then ends the run normally). Like stream pipelines, `pipe()` flushes before it releases the
 stage that stopped and the stages before it, so the output is written even when that
 release fails. A stop during the flush itself works the same way: the stages
 after the one that stopped are still flushed.
