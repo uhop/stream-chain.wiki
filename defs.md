@@ -446,7 +446,7 @@ This function marks a function as being flushable. Its arguments are:
 
 It returns the augmented/modified function.
 
-[gen()](./gen), [asStream()](./asStream), and [asWebStream()](./asWebStream) call `abort` at most once, and never after the end of the stream was flushed. It can be called while a call to the stage is still in progress. It should release resources and not produce values: anything the stage buffered is dropped. If it throws or rejects, the error is reported like any failed cleanup, together with the pipeline's own error, if there is one. [fun()](./fun) has no teardown and never calls it. [asyncBlockWriter()](./utils#utilsasyncblockwriterjs) uses it to close its file.
+[gen()](./gen), [asStream()](./asStream), and [asWebStream()](./asWebStream) call `abort` at most once, and never on a stage whose own `final` has completed. A stage whose `final` threw, or is still running when the pipeline is torn down, is aborted like the others, and an aborted stage is never flushed. `abort` can be called while a call to the stage is still in progress. It should release resources and not produce values: anything the stage buffered is dropped. If it throws or rejects, the error is reported like any failed cleanup, together with the pipeline's own error, if there is one. [fun()](./fun) has no teardown and never calls it. [asyncBlockWriter()](./utils#utilsasyncblockwriterjs) uses it to close its file.
 
 ```js
 // import chain, {none, flushable} from 'stream-chain';
