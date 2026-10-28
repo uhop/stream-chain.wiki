@@ -15,7 +15,7 @@ credits.
 
 ### Changed
 
-- **`drain()` ends a `pipe()` run on its `Stop` and returns the last value.** Before, `drain(pipe(...))` rejected with `Stop` when a stage stopped the pipeline, although `pipe()` had already flushed the stages after the stopper. Code that caught that `Stop` to learn the run ended early now takes the normal path; iterate the run with `for await` to see the `Stop`. A `Stop` from any other iterable, a [gen()](./gen) run included, still reaches the caller, since a `gen()` pipeline keeps processing the inputs fed to it after a stop. See [drain()](./utils#utilsdrainjs).
+- **`drain()` ends a `pipe()` run on its `Stop` and returns the last value.** Before, `drain(pipe(...))` rejected with `Stop` when a stage stopped the pipeline, although `pipe()` had already flushed the stages after the stopper. **This is a breaking change** for code that caught that `Stop` to learn the run ended early: that code now takes the normal path. Iterate the run with `for await` to see the `Stop`. A `Stop` from any other iterable, a [gen()](./gen) run included, still reaches the caller, since a `gen()` pipeline keeps processing the inputs fed to it after a stop. See [drain()](./utils#utilsdrainjs).
 
 ### Fixed
 
