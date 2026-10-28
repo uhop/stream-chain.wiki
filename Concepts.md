@@ -73,7 +73,7 @@ Any stage may also be `async` (return a `Promise`) &mdash; the pipeline waits fo
 
 ## A note on `null` / `undefined`
 
-At the stream boundary &mdash; inside [chain()](<./chain()>) and [asStream()](./asStream) &mdash; returning `null` or `undefined` _also_ drops the record, because Node streams reserve those values for end-of-stream signalling. But the lower-level compositors [gen()](./gen) and [fun()](./fun) pass `null`/`undefined` through as ordinary values. So **`chain.none` is the one signal that means "drop" everywhere** &mdash; prefer it over returning `null` when you want the same behaviour in every context.
+At the stream boundary &mdash; inside [chain()](<./chain()>), [asStream()](./asStream), and [asWebStream()](./asWebStream) &mdash; returning `null` or `undefined` _also_ drops the record, because Node streams reserve those values for end-of-stream signalling. But the lower-level compositors [gen()](./gen), [fun()](./fun), and [pipe()](./utils#utilspipejs), and the `stream-chain/core` `chain()` built on `gen()`, pass `null`/`undefined` through as ordinary values: a stage that returns nothing passes `undefined` on. So **`chain.none` is the one signal that means "drop" everywhere** &mdash; prefer it over returning `null` when you want the same behaviour in every context.
 
 # Backpressure, handled
 

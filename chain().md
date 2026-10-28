@@ -72,7 +72,7 @@ Values returned by a regular function can be interpreted differently. If a funct
 It means "no value was produced", which effectively terminates the processing of the current value.
 Nothing will be passed to the next function in the chain.
 
-**Note:** This applies to `asStream()` and `chain()`, which treat `null`/`undefined` as `none` because Node.js streams reserve these values for end-of-stream signaling. `gen()` and `fun()`, however, are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value. Use `none` explicitly for consistent skip behavior across all contexts.
+**Note:** This applies to `asStream()`, `asWebStream()`, and `chain()` from `stream-chain` and `stream-chain/web`, which treat `null`/`undefined` as `none` because Node.js streams reserve these values for end-of-stream signaling. `gen()`, `fun()`, `pipe()`, and `chain()` from `stream-chain/core`, however, are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value. Use `none` explicitly for consistent skip behavior across all contexts.
 
 #### Returned value: `chain.stop`
 

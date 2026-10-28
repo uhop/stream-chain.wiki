@@ -33,7 +33,7 @@ The function returns a `Duplex` stream, which wraps the `fn`.
 - `finalValue()` &mdash; its payload is treated as a regular value.
   - Native streams do not support this feature.
 
-**Note:** This differs from [gen()](./gen) and [fun()](./fun), which are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value.
+**Note:** This applies at every stage of a function list that `asStream()` wraps, such as a [gen()](./gen) pipeline. It differs from [gen()](./gen), [fun()](./fun), and [pipe()](./utils#utilspipejs) on their own, which are general-purpose compositors and pass `null`/`undefined` through the pipeline like any other value.
 
 ## Examples
 

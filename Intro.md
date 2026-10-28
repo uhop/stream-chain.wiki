@@ -155,7 +155,7 @@ const pipeline = chain([
 
 ## Return a final value prematurely
 
-`chain.finalValue(x)` is how you **short-circuit** a function block. A block runs its functions left to right; often a stage produces a value that means _we are done with this item_ &mdash; an `Error` carrying context, or a sentinel such as `null` &mdash; and the remaining stages should be skipped while that value goes straight to the output. Returning `chain.finalValue(x)` does exactly that: the executor emits `x` and bypasses the rest of the block.
+`chain.finalValue(x)` is how you **short-circuit** a function block. A block runs its functions left to right; often a stage produces a value that means _we are done with this item_ &mdash; an `Error` carrying context, or a sentinel value &mdash; and the remaining stages should be skipped while that value goes straight to the output. Returning `chain.finalValue(x)` does exactly that: the executor emits `x` and bypasses the rest of the block.
 
 ```js
 import chain from 'stream-chain';
