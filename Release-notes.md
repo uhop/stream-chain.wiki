@@ -5,6 +5,29 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.4.0 &mdash; 2026-10-28
+
+**Minor release.** `drain()` ends a `pipe()` run on its `stop` without an exception, and a `Stop` can come from another library. New API: `isStop()` and `stopErrorSymbol`. One bug fix.
+
+### Added
+
+- **`isStop(error)` and `stopErrorSymbol`.** `isStop()` checks the mark every `Stop` carries, not its class, so a library can throw a `Stop` of its own class, marked with `Symbol.for('object-stream.stopError')`, without depending on stream-chain. stream-chain's pipelines recognize a stop the same way. See [isStop()](./defs#isstoperror) and [stopErrorSymbol](./defs#stoperrorsymbol).
+
+### Changed
+
+- **`drain()` ends a `pipe()` run on its `Stop` and returns the last value.** Before, `drain(pipe(...))` rejected with `Stop` when a stage stopped the pipeline, although `pipe()` had already flushed the stages after the stopper. Code that caught that `Stop` to learn the run ended early now takes the normal path; iterate the run with `for await` to see the `Stop`. A `Stop` from any other iterable, a [gen()](./gen) run included, still reaches the caller, since a `gen()` pipeline keeps processing the inputs fed to it after a stop. See [drain()](./utils#utilsdrainjs).
+
+### Fixed
+
+- **`asyncBlockWriter()` keeps a surrogate pair in one write.** When a string it received ended with the first half of a surrogate pair and that string filled a block, the two halves went to separate writes, and each half was written as `U+FFFD`: a 4-byte character became 6 bytes. The writer now holds the first half for the next write. [stringerToFile()](./jsonl#jsonlfilestringerjs) and the file stringers built on the writer get the fix. Contributed by [edsonsims](https://github.com/edsonsims).
+
+### Notes
+
+- Every internal symbol is a well-known name too, `Symbol.for('object-stream.<name>')`, as the public markers already were.
+- The [chain()](<./chain()>) page now explains the `AbortError` that `pipeline()` from `stream/promises` reports after a stop when its last step is an async generator function. It is Node's behavior; a `Writable` destination, the callback form, and `for await` end cleanly.
+- stream-json's test suite (875 tests on Node, Bun, and Deno, plus its type checks) passes against this release, and `drain(pipe(parseFile(), …))` with a stage that stops resolves, where 4.3.0 rejected with `Stop`.
+- Dev dependencies bumped (`@types/node`).
+
 ## 4.3.0 &mdash; 2026-10-26
 
 **Minor release.** Pipelines release their resources when they end early, a `stop` flushes the stages after it the same way everywhere, and a leading byte-order mark is dropped. New API: a flushable `abort`, `close()` on the file sinks, and an `ignoreBOM` option.
