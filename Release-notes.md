@@ -5,6 +5,20 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.4.1 &mdash; 2026-10-28
+
+**Patch release.** Two bug fixes. No API changes.
+
+### Fixed
+
+- **`gen()`, `fun()`, `pipe()`, and the `/core` `chain()` pass `null` and `undefined` through again.** Since 4.1.1 they dropped both at every stage, the rule of the stream drivers, while the documentation said they pass them on like any other value. They pass them again, as 4.1.0 did: between stages, as output, from `many()`, from a generator, and from a flush. A stage that returns nothing now gives `undefined` to the next stage, and a `for await` loop over the pipeline sees `undefined` items. Return [none](./defs#none) to drop a value in every context. [asStream()](./asStream), [asWebStream()](./asWebStream), and the [chain()](<./chain()>) from `stream-chain` and `stream-chain/web` still drop `null` and `undefined`, since streams reserve them for end-of-stream. Regression tests in `tests/core/test-null.js`, `tests/node/test-chain-null.js`, and `tests/web/test-web-chain-null.js`.
+- **A stream driver drops a `null` returned through [finalValue()](./defs#finalvaluevalue).** In a Node `chain()` a `finalValue(null)` ended the stream and lost the values after it; in a Web `chain()` it emitted the `null`. Both now drop it like any other `null`, and `gen()` still emits it.
+
+### Notes
+
+- The [gen()](./gen), [fun()](./fun), [asStream()](./asStream), [defs](./defs), [chain()](<./chain()>), and [Concepts](./Concepts) pages name every driver that passes `null` through and every driver that drops it.
+- stream-json's test suite (897 tests on Node, Bun, and Deno, plus its TypeScript tests and type checks) passes against this release, as it does against 4.4.0.
+
 ## 4.4.0 &mdash; 2026-10-28
 
 **Minor release.** `drain()` ends a `pipe()` run on its `stop` without an exception, and a `Stop` can come from another library. New API: `isStop()` and `stopErrorSymbol`. One bug fix.
