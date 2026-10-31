@@ -419,6 +419,8 @@ source.pipeTo(c.writable);
 c.readable.pipeTo(destination);
 ```
 
+For a complete example that processes a fetched response in a browser, see [Recipes](./Recipes#process-a-fetched-response-with-web-streams).
+
 # Advanced use cases
 
 ## Using many()

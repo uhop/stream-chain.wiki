@@ -9,6 +9,7 @@
 - [Concepts](Concepts)
 - [Intro by examples](Intro)
 - [Performance](Performance)
+- [Recipes](Recipes)
 
 **API**
 

@@ -24,6 +24,8 @@ New to `stream-chain`? Read in this order, then dip into the reference sections 
 2. [Intro by examples](./Intro) &mdash; those concepts as runnable pipelines; the quickest way to see how it feels.
 3. [Performance](./Performance) &mdash; once it works, how to keep it fast and how to package reusable components.
 
+For short solutions to common tasks, such as processing a fetched response or feeding a custom stream into a chain, see [Recipes](./Recipes).
+
 # API
 
 - [chain()](<./chain()>) &mdash; the heart of the package (imported as `stream-chain`). Choose a substrate by import path:
