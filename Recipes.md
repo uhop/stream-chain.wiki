@@ -50,6 +50,77 @@ How you import the package depends on the runtime:
 
 For more information, see [chain()](<./chain()>) and [JSONL](./jsonl).
 
+# Parse a Server-Sent Events stream
+
+A server that streams its results, like an LLM API, often sends them as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) (SSE): blocks of `field: value` lines, each block ended by a blank line. The browser's `EventSource` sends only `GET` requests without custom headers, so it can't call most of these APIs. `fetch()` can, and a chain parses the body.
+
+The following code imports the helpers and defines `sseEvents()`. It creates a stage that collects lines into events by the parsing rules of the standard, and returns an event as a `{type, data, id}` object at each blank line:
+
+```js
+import chain from 'stream-chain/web';
+import fixUtf8Stream from 'stream-chain/utils/fixUtf8Stream.js';
+import lines from 'stream-chain/utils/lines.js';
+
+const sseEvents = () => {
+  let type = '',
+    data = [],
+    id = '';
+  return line => {
+    if (!line) {
+      if (!data.length) {
+        type = '';
+        return chain.none;
+      }
+      const event = {type: type || 'message', data: data.join('\n'), id};
+      type = '';
+      data = [];
+      return event;
+    }
+    if (line.startsWith(':')) return chain.none;
+    const colon = line.indexOf(':');
+    const field = colon < 0 ? line : line.slice(0, colon);
+    let value = colon < 0 ? '' : line.slice(colon + 1);
+    if (value.startsWith(' ')) value = value.slice(1);
+    if (field === 'event') type = value;
+    else if (field === 'data') data.push(value);
+    else if (field === 'id' && !value.includes('\0')) id = value;
+    return chain.none;
+  };
+};
+```
+
+The following pipeline sends a request, parses the events, and ends at the `[DONE]` message that some APIs send last:
+
+```js
+const response = await fetch('https://example.com/v1/completions', {
+  method: 'POST',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({prompt: 'Hello', stream: true})
+});
+
+const pipeline = chain([
+  response.body,
+  fixUtf8Stream(),
+  lines(),
+  sseEvents(),
+  event => (event.data === '[DONE]' ? chain.stop : JSON.parse(event.data))
+]);
+
+await pipeline.readable.pipeTo(
+  new WritableStream({
+    write(message) {
+      console.log(message);
+    }
+  })
+);
+```
+
+`fixUtf8Stream()` decodes the bytes, and `lines()` splits the text on LF or CRLF, even when a network chunk ends inside a character or a line ending. A stream that ends its lines with a bare CR, which the standard also allows, needs a different splitter.
+
+`sseEvents()` skips comment lines, which servers send to keep a connection open. It joins the `data` lines of one event with a newline, keeps the last `id` for later events as `EventSource` does, and ignores `retry`, the reconnection delay that only a reconnecting client uses. An event still incomplete when the stream ends is dropped, as the standard requires. Returning `chain.stop` at `[DONE]` ends the stream.
+
+For more information, see [fixUtf8Stream()](./utils#utilsfixutf8streamjs), [lines()](./utils#utilslinesjs), and [stop](./defs#stop).
+
 # Feed a custom stream into a chain
 
 `chain()` takes functions and native streams. A source of any other kind needs a wrapper first: an async iterable, or an object that has the methods of a `ReadableStream` without being one. In the following examples, `source` is that object.
