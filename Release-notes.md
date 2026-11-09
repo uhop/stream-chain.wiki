@@ -5,6 +5,20 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.4.2 &mdash; 2026-11-09
+
+**Patch release.** One bug fix. No API changes.
+
+### Fixed
+
+- **`readableFrom()` and `readableWebStreamFrom()` release their sources when a stream stops early.** A `break` from `for await`, `destroy()`, `cancel()`, an aborted `pipeTo()`, a failing source, or a `stop` calls `return()` on each active iterator, innermost first, so a generator's `finally` runs. Before this release, a `break` skipped a source's `finally`. When the pump is waiting for demand, the iterators close one at a time, teardown waits for them, and a failing cleanup is reported. When a source operation is in progress, `return()` is called on all iterators at once and teardown doesn't wait, so a stalled source can't delay it (thx [mayankdhingra02](https://github.com/mayankdhingra02)).
+
+### Notes
+
+- The [utils](./utils) page describes the teardown of both adapters.
+- The new [Recipes](./Recipes) page shows how to process a fetched response, parse Server-Sent Events, and feed a custom stream into a chain.
+- The test suites of stream-join (158 tests) and stream-sorting (175 tests) pass against this release on Node, Bun, and Deno. Both packages build on these adapters.
+
 ## 4.4.1 &mdash; 2026-10-28
 
 **Patch release.** Two bug fixes. No API changes.
