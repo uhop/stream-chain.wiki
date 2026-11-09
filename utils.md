@@ -280,6 +280,10 @@ await puller.cancel(new Error('user aborted'));
 - `objectMode` is set to `true` by default.
 - `iterable` is an iterable/iterator, which will be a source of items.
 
+When the stream ends early, it releases its source: it calls `return()` on each active iterator, innermost first, so a generator's `finally` runs. This happens on `destroy()`, when the source fails, and when the source returns `stop`. An iterator that has finished on its own isn't called.
+
+If the pump is waiting for demand, the iterators are closed one at a time, the stream closes after the last one, and a failing cleanup becomes the stream's error. If a source operation is in progress (a pending `next()` or promise), `return()` is called on all iterators at once and `destroy()` doesn't wait for them, so a stalled source can't delay it. Failures of that cleanup are ignored.
+
 ```js
 // const {readableFrom} = require('stream-chain/utils/readableFrom.js');
 import readableFrom from 'stream-chain/utils/readableFrom.js';
@@ -303,6 +307,8 @@ Argument forms:
   - `strategy` &mdash; optional Web Streams `QueuingStrategy` for the readable side.
 
 Recognizes the chain protocol on the producer side: returned `none` / `null` / `undefined` is skipped, returned `stop` terminates the stream cleanly, returned `many([...])` fans out, `finalValue(v)` is unwrapped to `v`. Per-item backpressure: the pump parks when `desiredSize` drops to 0 and resumes on `pull()`.
+
+When the stream ends early, it releases its source the same way as [readableFrom()](#utilsreadablefromjs). This happens on `cancel()`, including a `break` from `for await` and an aborted `pipeTo()`, when the source fails, and when the source returns `stop`. If the pump is parked, `cancel()` waits for the iterators, closing them one at a time, and rejects if a cleanup fails. If a source operation is in progress, `cancel()` doesn't wait, and failures of that cleanup are ignored.
 
 ```js
 // const {readableWebStreamFrom} = require('stream-chain/utils/readableWebStreamFrom.js');
