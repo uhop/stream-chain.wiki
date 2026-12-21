@@ -78,6 +78,12 @@ Compares Node's `StringDecoder` against the WHATWG `TextDecoder` on the hot path
 
 Fixture: 50k JSONL rows (~6 MB) generated to a per-process tmpdir at module load.
 
+## JSONL line splitting
+
+### `bench/jsonl-long-line.js`
+
+A scaling check for the JSONL parser's line splitter: one long line of 1, 4, and 16 MB, fed in 16 KB chunks, and a control of 16 MB in 100-byte lines. The time must grow linearly with the size of the line. A 16&times; step for each 4&times; step in size means an incomplete line is scanned again from its start on every chunk. Run it with `npx nano-bench-io bench/jsonl-long-line.js` and read the ratios.
+
 ## Executor & exec-prototype
 
 ### `bench/json-exec/`
