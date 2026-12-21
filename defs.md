@@ -585,7 +585,7 @@ const c2 = gen(
 
 # Stream type guards
 
-Shape-based type predicates for distinguishing Node Streams from Web Streams. None of them import `node:stream` &mdash; all are pure duck-typing on method/state presence, so the Web guards are browser-safe to call. Used internally by `chain()` to dispatch incoming stream objects to the right adapter; exported for downstream consumers who need the same dispatch.
+Shape-based type predicates for distinguishing Node Streams from Web Streams. None of them import `node:stream` &mdash; all are pure duck-typing on method/state presence, so the Web guards are browser-safe to call. Used internally by `chain()` to dispatch incoming stream objects to the right adapter; exported for downstream consumers who need the same dispatch. Each is a stand-alone function: import it from `stream-chain/defs.js`, as shown below, or from any entry, such as `stream-chain`. They are likely to leave the public API in 5.0.
 
 ## Web Streams
 

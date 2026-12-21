@@ -605,7 +605,7 @@ both sides. See [asWebStream()](./asWebStream).
 
 `isReadableWebStream`, `isWritableWebStream`, `isDuplexWebStream`
 consolidated into `stream-chain/defs.js` as the single canonical source.
-Re-exported from `stream-chain` (and `chain.X`) and `stream-chain/web`.
+Re-exported from `stream-chain` and `stream-chain/web`.
 
 ### New utilities: `makeStreamPuller` / `makeWebStreamPuller`
 

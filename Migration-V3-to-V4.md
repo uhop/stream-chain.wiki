@@ -114,7 +114,7 @@ See [`makeStreamPuller()`](./streamPuller) and [`makeWebStreamPuller()`](./webSt
 
 ```js
 import {isReadableWebStream} from 'stream-chain/defs.js';
-// or via chain: chain.isReadableWebStream(...)
+// or from the package root: import {isReadableWebStream} from 'stream-chain';
 ```
 
 ### `highWaterMark` is configurable on `asStream`/`asWebStream`
