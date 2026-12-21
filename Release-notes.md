@@ -5,6 +5,24 @@ The repo's `README.md` carries cliff-notes for users skimming GitHub; this
 page is the canonical history with internal-change context, motivation, and
 credits.
 
+## 4.4.3 &mdash; 2026-12-21
+
+**Patch release.** Two bug fixes. No API changes.
+
+### Fixed
+
+- **`lines()` keeps extra carriage returns before a CRLF.** A line ends at an LF or a CRLF, and any other carriage return is part of the line. Since 4.2.6, `lines()` also removed one carriage return from the end of the first line that each chunk completed, so the result depended on where the chunks were split. For example, `a\r\r\nb` gave `a` as its first line when it arrived in one chunk, and `a\r` when a chunk ended right before the `\n`. Both give `a\r` in this release. Contributed by [fbirds5230](https://github.com/fbirds5230).
+- **The package root declares the stream guards.** `stream-chain` exports `isReadableWebStream()`, `isWritableWebStream()`, `isDuplexWebStream()`, `isReadableNodeStream()`, `isWritableNodeStream()`, and `isDuplexNodeStream()` at runtime, but its typings did not declare them, so TypeScript rejected `import {isReadableWebStream} from 'stream-chain'`. Contributed by [ImmortalWhiteIsBack](https://github.com/ImmortalWhiteIsBack).
+
+### Notes
+
+- JSONL records parse as before, because `JSON.parse()` treats a carriage return as whitespace. A line that holds only a carriage return is invalid JSON, and the [JSONL parsers](./jsonl) handle it as such for every split. Since 4.2.6, some splits made that line empty, and the parsers skipped it.
+- The stream guards are documented as stand-alone functions, imported from `stream-chain` or `stream-chain/defs.js`. The docs no longer show `chain.isReadableWebStream()` and similar properties, which never existed. The guards are likely to leave the public API in 5.0. See [defs](./defs#stream-type-guards).
+- The [utils](./utils#utilslinesjs) page, the typings, and `llms.txt` say what ends a line in `lines()`, and that it takes strings: put `fixUtf8Stream()` in front for bytes.
+- The README links a runnable version of its example, `tests/manual/readmeExample.js`.
+- The tests that split text or bytes into chunks try every chunk size, so a chunk ends at every offset, including the offsets inside a multi-byte character and a surrogate pair.
+- Dev dependencies bumped (`@types/node`, `prettier`, `typescript`).
+
 ## 4.4.2 &mdash; 2026-11-09
 
 **Patch release.** One bug fix. No API changes.
