@@ -378,7 +378,7 @@ chain([fixUtf8Stream() /* ... */]);
 
 ## `utils/lines.js`
 
-`lines()` is a function that emits lines from a stream of bytes line by line.
+`lines()` splits a stream of strings into lines. A line ends at an LF (`\n`) or a CRLF (`\r\n`), which is not part of the emitted line. Every other character stays in the line, including a lone CR (`\r`), an extra CR before a CRLF, and the Unicode line breaks U+0085, U+2028, and U+2029. The text after the last line end is emitted at the end of the stream, unless it is empty. The result does not depend on where the input is split into chunks. For a stream of bytes, put [fixUtf8Stream()](#utilsfixutf8streamjs) in front of it.
 
 ```js
 // const {lines} = require('stream-chain/utils/lines.js');
